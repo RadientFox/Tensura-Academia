@@ -69,6 +69,7 @@ public class MHAEffects {
     public static final DeferredHolder<MobEffect, MobEffect> BATLIKE;
     public static final DeferredHolder<MobEffect, MobEffect> BAT_REST;
     public static final DeferredHolder<MobEffect, MobEffect> DECAYEFFECT;
+    public static final DeferredHolder<MobEffect, MobEffect> WEBBED;
 
 
     public MHAEffects() {
@@ -111,6 +112,7 @@ public class MHAEffects {
         BAT_REST = MOB_EFFECTS.register("bat_rest", () -> new BatlikeEffect(true));
         DELAY_SPOT_FIELD = MOB_EFFECTS.register("delay_spot_field", DelaySpotFieldEffect::new);
         DECAYEFFECT = MOB_EFFECTS.register("decay", DecayEffect::new);
+        WEBBED = MOB_EFFECTS.register("webbed", WebbedEffect::new);
     }
 
 }
