@@ -114,6 +114,7 @@ public class TensuraAcadamia {
         SlideAndGlideEntities.register(modEventBus);
         FierceWingsEntities.register(modEventBus);
         FierceWingsItems.register(modEventBus);
+        DecayCrumbleEntities.register(modEventBus);
         SpiderRegistry.register(modEventBus);
         com.radient.tensuraacadamia.quirks.wooden_swords.WoodenSwordsQuirk.registerSkillEvents();
         OFAEntitys.ENTITY_TYPES.register(modEventBus);
