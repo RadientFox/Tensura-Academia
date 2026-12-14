@@ -6,8 +6,6 @@
   "mixins": [
     "ReincarnationSkillPoolMixin",
     "SuperRegenerationEffectMixin",
-    "InventoryMenuMixin",
-    "ServerGamePacketListenerMixin",
     "ServerGamePacketListenerAccessor",
     "VibrationTargetingMixin",
     "BlockDropsMixin",
@@ -39,13 +37,21 @@
     "EntityPushMixin",
     "RaceFamiliesMixin",
     "LivingEntityWingFlightMixin",
-    "RacialProgressionMixin"
-
+    "RacialProgressionMixin",
+    "HeldPassengerMixin",
+    "EnergyCostMixin",
+    "BarrierEffectMixin",
+    "SkillSealMixin",
+    "FoodDataMixin",
+    "WaterWalkMixin",
+    "GroundFrictionMixin",
+    "GroundBounceMixin",
+    "FallingBlockMixin",
+    "RegenerationCostMixin"
   ],
   "client": [
     "SkillCreationScreenMixin",
     "SmokescreenPresenceSenseMixin",
-    "CreativeInventoryMixin",
     "client.ElasticityJumpKeyMixin",
     "client.AcceleratorRingsFlightMixin",
     "client.PermeationPhaseMovementMixin",
@@ -57,8 +63,10 @@
     "client.OverhaulArmorKneesMixin",
     "client.EngineKickMixin",
     "client.WoodenSwordsFirstPersonMixin",
-    "client.MinecraftMarkGlowMixin"
-
+    "client.MinecraftMarkGlowMixin",
+    "client.WingFlightRendererMixin",
+    "client.GeoArmorRendererMixin",
+    "client.BossHealthOverlayAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
