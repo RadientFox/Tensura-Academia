@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import com.radient.tensuraacadamia.util.Modifiers;
 
 public class KineticBoosterQuirk extends Skill {
 
@@ -109,6 +110,9 @@ public class KineticBoosterQuirk extends Skill {
             return;
         }
 
+        double armor = getLevel(instance) * (instance.isMastered(entity) ? CONFIG.outputArmorMastered : CONFIG.outputArmor);
+        Modifiers.set(entity, Attributes.ARMOR, OUTPUT, armor, AttributeModifier.Operation.ADD_VALUE);
+
         double perLevel = instance.isMastered(entity) ? CONFIG.outputDamageMastered : CONFIG.outputDamage;
         double bonus = getLevel(instance) * perLevel;
         if (bonus <= 0.0D) {
@@ -154,6 +158,7 @@ public class KineticBoosterQuirk extends Skill {
     @Override
     public void onForgetSkill(ManasSkillInstance instance, LivingEntity entity) {
         super.onForgetSkill(instance, entity);
+        Modifiers.set(entity, Attributes.ARMOR, OUTPUT, 0.0D, AttributeModifier.Operation.ADD_VALUE);
 
         AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attack != null) {

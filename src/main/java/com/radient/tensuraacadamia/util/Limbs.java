@@ -63,11 +63,9 @@ public final class Limbs {
     public static final int COUNT = 4;
     private static final String[] NAMES = {"left_arm", "right_arm", "left_leg", "right_leg"};
 
-    // What took the limb, each grows back on its own timer
     public static final int BURST = 0;
     public static final int RUPTURE = 1;
 
-    // Share of a standing body that's legs, the torso drops by this much with none
     public static final float LEG_SHARE = 0.39F;
     private static final int UPDATE_TICKS = 20;
 
@@ -75,7 +73,6 @@ public final class Limbs {
     private static final ResourceLocation LEGLESS = ResourceLocation.fromNamespaceAndPath(TensuraAcadamia.MODID, "burst_legless");
     private static final AttachmentType<LimbStorage> LIMBS = AttachmentType.serializable(LimbStorage::new).build();
 
-    // Players shorter than usual on each side, sizes aren't synced
     private static final Set<UUID> SHORT_SERVER = new HashSet<>();
     private static final Set<UUID> SHORT_CLIENT = new HashSet<>();
 
@@ -178,7 +175,6 @@ public final class Limbs {
         return Math.max(getLimb(entity, LEFT_LEG, time), getLimb(entity, RIGHT_LEG, time));
     }
 
-    // Prioritizes the offhand arm first
     public static int getArm(LivingEntity entity, boolean mainHand) {
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
         return mainHand == rightHanded ? RIGHT_ARM : LEFT_ARM;

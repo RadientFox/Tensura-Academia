@@ -1,7 +1,7 @@
 package com.radient.tensuraacadamia.ability.unique.quirks.neworder;
 
-import com.radient.tensuraacadamia.ability.ultimate.afo.AllForOneStock;
 import com.radient.tensuraacadamia.config.skills.QuirkSkillsConfig;
+import com.radient.tensuraacadamia.quirks.all_for_one.AllForOneStock;
 import com.radient.tensuraacadamia.regestry.skills.QuirkSkills;
 import io.github.manasmods.manascore.config.ConfigRegistry;
 import io.github.manasmods.manascore.skill.api.ManasSkill;

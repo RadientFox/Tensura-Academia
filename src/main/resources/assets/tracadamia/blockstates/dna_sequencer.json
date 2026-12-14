@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "tracadamia:block/dna_sequencer"
+    }
+  }
+}

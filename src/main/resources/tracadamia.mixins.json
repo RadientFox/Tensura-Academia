@@ -47,7 +47,10 @@
     "GroundFrictionMixin",
     "GroundBounceMixin",
     "FallingBlockMixin",
-    "RegenerationCostMixin"
+    "RegenerationCostMixin",
+    "FlameDisplayMixin",
+    "AirWalkCollisionMixin",
+    "AirWalkEdgeMixin"
   ],
   "client": [
     "SkillCreationScreenMixin",
@@ -66,7 +69,11 @@
     "client.MinecraftMarkGlowMixin",
     "client.WingFlightRendererMixin",
     "client.GeoArmorRendererMixin",
-    "client.BossHealthOverlayAccessor"
+    "client.BossHealthOverlayAccessor",
+    "client.FlameOverlayMixin",
+    "client.FlameCoatMixin",
+    "client.AuraCoatMixin",
+    "client.GlowLightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

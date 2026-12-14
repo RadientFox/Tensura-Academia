@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.Optional;
@@ -58,6 +59,10 @@ public class WaterPumpQuirk extends Skill {
 
     public WaterPumpQuirk() {
         super(Skill.SkillType.UNIQUE);
+    }
+
+    public @Nullable ResourceLocation getSkillIcon() {
+        return ResourceLocation.fromNamespaceAndPath("tracadamia", "textures/skill/unique/waterpump.png");
     }
 
     @Override
@@ -283,7 +288,6 @@ public class WaterPumpQuirk extends Skill {
         instance.addMasteryPoint(entity);
     }
 
-    // Tensura's own water ball, fired the way its water magic does
     public static WaterBallProjectile shootWaterBall(ServerLevel level, ManasSkillInstance instance, LivingEntity owner, int mode, float damage, float size, float speed) {
         WaterBallProjectile ball = new WaterBallProjectile(level, owner);
         ball.setSpeed(speed);

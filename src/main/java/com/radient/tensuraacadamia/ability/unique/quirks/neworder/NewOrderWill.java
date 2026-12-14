@@ -1,6 +1,7 @@
 package com.radient.tensuraacadamia.ability.unique.quirks.neworder;
 
 import com.radient.tensuraacadamia.TensuraAcadamia;
+import com.radient.tensuraacadamia.ability.unique.quirks.BlueflameQuirk.FlameRegen;
 import com.radient.tensuraacadamia.config.skills.QuirkSkillsConfig;
 import com.radient.tensuraacadamia.regestry.skills.QuirkSkills;
 import dev.architectury.event.EventResult;
@@ -77,7 +78,7 @@ public final class NewOrderWill {
     // Moves the regens up and then reduces cost of infinite regen
 
     private static boolean isHealing(LivingEntity entity) {
-        return NewOrderRules.hasRule(entity, NewOrderRule.HEAL) && !NewOrderSeals.cannotRecover(entity);
+        return NewOrderRules.hasRule(entity, NewOrderRule.HEAL) && !NewOrderSeals.cannotRecover(entity) && !FlameRegen.isOverwhelmed(entity);
     }
 
     private static Holder<MobEffect> getInstant() {

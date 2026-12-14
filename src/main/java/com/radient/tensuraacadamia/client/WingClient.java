@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import com.radient.tensuraacadamia.TensuraAcadamia;
 import com.radient.tensuraacadamia.ability.unique.quirks.WeldQuirk;
 import com.radient.tensuraacadamia.ability.unique.quirks.WingQuirk;
+import com.radient.tensuraacadamia.ability.unique.quirks.EndeavorHellflameQuirk;
 import com.radient.tensuraacadamia.ability.unique.quirks.neworder.NewOrderSelf;
 import io.github.manasmods.manascore.skill.api.ManasSkillInstance;
 import net.minecraft.client.Minecraft;
@@ -86,13 +87,14 @@ public final class WingClient {
         CompoundTag tag = getWingTag(player);
         boolean wing = isBoosting(player, tag);
         boolean rule = !wing && NewOrderSelf.isFlyBoosting(player);
-        if (!wing && !rule || player.isPassenger() || WeldQuirk.isClientRooted()) {
+        boolean flame = !wing && !rule && EndeavorHellflameQuirk.isFlyBoosting(player);
+        if (!wing && !rule && !flame || player.isPassenger() || WeldQuirk.isClientRooted()) {
             velocity = player.getDeltaMovement();
             return;
         }
 
         Input input = event.getInput();
-        double speed = (wing ? tag.getDouble(WingQuirk.BOOST_SPEED_TAG) : NewOrderSelf.getFlySpeed(player)) / 20.0D;
+        double speed = (wing ? tag.getDouble(WingQuirk.BOOST_SPEED_TAG) : rule ? NewOrderSelf.getFlySpeed(player) : EndeavorHellflameQuirk.getFlySpeed(player)) / 20.0D;
         float yaw = player.getYRot() * Mth.DEG_TO_RAD;
         Vec3 left = new Vec3(Mth.cos(yaw), 0.0D, Mth.sin(yaw));
         int vertical = (input.jumping ? 1 : 0) - (input.shiftKeyDown ? 1 : 0);
@@ -104,7 +106,7 @@ public final class WingClient {
         velocity = velocity.lerp(wish.scale(speed), ACCELERATION);
         double vanilla = vertical * player.getAbilities().getFlyingSpeed() * 3.0D;
         player.setDeltaMovement(velocity.x, velocity.y - vanilla, velocity.z);
-        input.forwardImpulse = rule && input.forwardImpulse > 0.0F ? KEEP_SPRINTING : 0.0F;
+        input.forwardImpulse = (rule || flame) && input.forwardImpulse > 0.0F ? KEEP_SPRINTING : 0.0F;
         input.leftImpulse = 0.0F;
     }
 
@@ -121,7 +123,7 @@ public final class WingClient {
             CompoundTag active = getActiveTag(player);
             boolean diving = active != null && active.getBoolean(WingQuirk.DIVING_TAG);
             boolean airborne = isAirborne(player);
-            boolean boosting = (isBoosting(player, tag) || NewOrderSelf.isFlyBoosting(player)) && !player.isPassenger();
+            boolean boosting = (isBoosting(player, tag) || NewOrderSelf.isFlyBoosting(player) || EndeavorHellflameQuirk.isFlyBoosting(player)) && !player.isPassenger();
             boolean wingsOut = !player.isPassenger() && (tag != null && isFlying(player, tag) || diving || airborne);
             WingQuirk.setFlat(player, boosting);
             Flight flight = FLIGHTS.get(player.getId());
