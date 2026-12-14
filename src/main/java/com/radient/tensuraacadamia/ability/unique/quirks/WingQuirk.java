@@ -1,6 +1,7 @@
 package com.radient.tensuraacadamia.ability.unique.quirks;
 
 import com.radient.tensuraacadamia.TensuraAcadamia;
+import com.radient.tensuraacadamia.ability.unique.quirks.EndeavorHellflameQuirk;
 import com.radient.tensuraacadamia.ability.unique.quirks.neworder.NewOrderSelf;
 import com.radient.tensuraacadamia.config.skills.QuirkSkillsConfig;
 import com.radient.tensuraacadamia.mixin.ServerGamePacketListenerAccessor;
@@ -40,6 +41,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -75,7 +77,8 @@ public class WingQuirk extends Skill {
     private static final int BOOST = 0;
     private static final int DIVE = 1;
     private static final int AIRBORNE = 2;
-    private static final int MODES = 3;
+    private static final int CARRY = 3;
+    private static final int MODES = 4;
 
     private static final String FLIGHT_TAG = "grantedFlight";
     public static final String FLYING_TAG = "flying";
@@ -83,6 +86,9 @@ public class WingQuirk extends Skill {
     public static final String DIVING_TAG = "diving";
     public static final String BOOST_SPEED_TAG = "boostSpeed";
     public static final String AIRBORNE_TAG = "airborne";
+    private static final String CARRY_TAG = "carryTarget";
+    private static final double CARRY_BACK_HEIGHT = 0.5625D;
+    private static final double CARRY_BACK_DEPTH = 0.32D;
     private static final ResourceLocation WIND = ResourceLocation.fromNamespaceAndPath(TensuraAcadamia.MODID, "wing_wind_boost");
 
     private static final int DIVE_TICKS = 100;
@@ -154,6 +160,9 @@ public class WingQuirk extends Skill {
         }
     }
 
+    private record Carry(ManasSkillInstance instance, LivingEntity owner) {}
+
+    private static final List<Carry> CARRIES = new ArrayList<>();
     private static final List<Dive> DIVES = new ArrayList<>();
     private static final List<Rise> RISES = new ArrayList<>();
     private static final Set<LivingEntity> SOFT_LANDING = Collections.newSetFromMap(new WeakHashMap<>());
@@ -183,6 +192,7 @@ public class WingQuirk extends Skill {
             case BOOST -> CONFIG.boostAuraCost;
             case DIVE -> CONFIG.diveAuraCost;
             case AIRBORNE -> CONFIG.airborneAuraCost;
+            case CARRY -> CONFIG.carryAuraCost;
             default -> 0.0D;
         };
     }
@@ -203,6 +213,7 @@ public class WingQuirk extends Skill {
             case BOOST -> "wing.boost";
             case DIVE -> "wing.dive";
             case AIRBORNE -> "wing.airborne";
+            case CARRY -> "wing.carry";
             default -> super.getModeId(instance, mode);
         };
     }
@@ -221,6 +232,8 @@ public class WingQuirk extends Skill {
             dive(level, instance, entity);
         } else if (mode == AIRBORNE) {
             airborne(level, instance, entity);
+        } else if (mode == CARRY) {
+            carry(level, instance, entity);
         } else if (mode == BOOST && !isFlying(entity)) {
             fail(entity, Component.translatable("tracadamia.skill.wing.not_flying"));
         }
@@ -250,6 +263,10 @@ public class WingQuirk extends Skill {
 
     @Override
     public void onTick(ManasSkillInstance instance, LivingEntity entity) {
+        BlueflameQuirk.fixCooldowns(instance, MODES);
+        if (isCarrying(instance) && CARRIES.stream().noneMatch(carry -> carry.owner() == entity)) {
+            MultiArms.clearHeld(instance, entity, CARRY_TAG);
+        }
         update(instance, entity);
         if (instance.isToggled()) {
             instance.addMasteryPoint(entity);
@@ -263,6 +280,7 @@ public class WingQuirk extends Skill {
         if (entity instanceof Player player) {
             setFlat(player, false);
         }
+        stopCarry(instance, entity);
         super.onForgetSkill(instance, entity);
         DIVES.removeIf(dive -> dive.owner() == entity);
         RISES.removeIf(rise -> rise.owner == entity);
@@ -299,11 +317,15 @@ public class WingQuirk extends Skill {
             }
 
             // Wing flight speed increase
+            float speed = (float) (DEFAULT_FLYING_SPEED * CONFIG.flightSpeedMultiplier * getCarrySpeed(instance));
             if (tag.getBoolean(FLIGHT_TAG) && !tag.getBoolean(FLIGHT_SPEED_TAG) && player.getAbilities().getFlyingSpeed() == DEFAULT_FLYING_SPEED) {
-                player.getAbilities().setFlyingSpeed((float) (DEFAULT_FLYING_SPEED * CONFIG.flightSpeedMultiplier));
+                player.getAbilities().setFlyingSpeed(speed);
                 player.onUpdateAbilities();
                 tag.putBoolean(FLIGHT_SPEED_TAG, true);
                 instance.markDirty();
+            } else if (tag.getBoolean(FLIGHT_SPEED_TAG) && player.getAbilities().getFlyingSpeed() != speed) {
+                player.getAbilities().setFlyingSpeed(speed);
+                player.onUpdateAbilities();
             }
             return;
         }
@@ -333,9 +355,10 @@ public class WingQuirk extends Skill {
         if (event.getEntity() instanceof ServerPlayer player) {
             ManasSkillInstance instance = getWing(player).orElse(null);
             if (instance != null) {
+                BlueflameQuirk.fixCooldowns(instance, MODES);
                 update(instance, player);
             }
-            setFlat(player, (instance != null && instance.getOrCreateTag().getBoolean(BOOSTING_TAG) && isFlying(player) || NewOrderSelf.isFlyBoosting(player)) && !player.isPassenger());
+            setFlat(player, (instance != null && instance.getOrCreateTag().getBoolean(BOOSTING_TAG) && isFlying(player) || NewOrderSelf.isFlyBoosting(player) || EndeavorHellflameQuirk.isFlyBoosting(player)) && !player.isPassenger());
         }
     }
 
@@ -390,7 +413,7 @@ public class WingQuirk extends Skill {
     // Multiplier multiplies the boost too
     // When I add AFO quirk counter changes for boost from multiplier and kinetic boost this will get nerfed slightly
     private static double getBoostSpeed(ManasSkillInstance instance, LivingEntity entity) {
-        return CONFIG.boostSpeed * MultiplierQuirk.getOutput(entity) * (instance.isMastered(entity) ? CONFIG.boostSpeedMasteredMultiplier : 1.0D);
+        return CONFIG.boostSpeed * MultiplierQuirk.getOutput(entity) * HeavyPayloadQuirk.getWingMultiplier(entity) * (instance.isMastered(entity) ? CONFIG.boostSpeedMasteredMultiplier : 1.0D) * getCarrySpeed(instance);
     }
 
     @Override
@@ -855,6 +878,137 @@ public class WingQuirk extends Skill {
     }
 
 
+    public static boolean isCarrying(ManasSkillInstance instance) {
+        CompoundTag tag = instance.getTag();
+        return tag != null && tag.hasUUID(CARRY_TAG);
+    }
+
+    private static double getCarrySpeed(ManasSkillInstance instance) {
+        return isCarrying(instance) ? Math.max(0.0D, 1.0D - CONFIG.carryFlightReduction) : 1.0D;
+    }
+
+    private static boolean isTooBig(LivingEntity target, LivingEntity entity) {
+        double targetSize = target.getBbWidth() * target.getBbWidth() * target.getBbHeight();
+        double size = entity.getBbWidth() * entity.getBbWidth() * entity.getBbHeight();
+        return targetSize > size * CONFIG.carryMaxSize;
+    }
+
+    private static void carry(ServerLevel level, ManasSkillInstance instance, LivingEntity entity) {
+        if (isCarrying(instance)) {
+            stopCarry(instance, entity);
+            instance.setCoolDown(CONFIG.carryCooldown, CARRY);
+            return;
+        }
+
+        LivingEntity target = MultiArms.getNearbyTarget(entity, CONFIG.carryRange + entity.getBbWidth());
+        if (target == null) {
+            fail(entity, Component.translatable("tensura.targeting.not_targeted"));
+            return;
+        }
+
+        if (!(target instanceof Player) && MultiArms.isHostile(target, entity)) {
+            fail(entity, Component.translatable("tracadamia.skill.wing.aggressive"));
+            return;
+        }
+
+        if (isTooBig(target, entity)) {
+            fail(entity, Component.translatable("tracadamia.skill.dupli_arms.too_big"));
+            return;
+        }
+
+        if (!MultiArms.canGrab(entity, target)) {
+            fail(entity, Component.translatable(MultiArms.getGrabFail(target)));
+            return;
+        }
+
+        if (EnergyHelper.isOutOfEnergy(entity, instance, CARRY)) {
+            return;
+        }
+
+        target.stopRiding();
+        if (target instanceof Mob mob) {
+            mob.getNavigation().stop();
+        }
+        instance.getOrCreateTag().putUUID(CARRY_TAG, target.getUUID());
+        instance.markDirty();
+        CARRIES.add(new Carry(instance, entity));
+        MultiArms.holdAt(entity, target, getCarryOffset(entity, target), MultiArms.HOLD_BODY, true, false, true);
+        level.sendParticles(ParticleTypes.CLOUD, target.getX(), target.getY(0.5D), target.getZ(), 8, target.getBbWidth() * 0.4D, target.getBbHeight() * 0.3D, target.getBbWidth() * 0.4D, 0.02D);
+        playSound(level, entity.position(), SoundEvents.ARMOR_EQUIP_ELYTRA.value(), 1.0F, 1.0F);
+        playSound(level, entity.position(), SoundEvents.PHANTOM_FLAP, 0.8F, 1.2F);
+        instance.addMasteryPoint(entity);
+    }
+
+    private static Vec3 getCarryOffset(LivingEntity owner, LivingEntity target) {
+        if (owner instanceof Player player && isFlat(player)) {
+            return new Vec3(0.0D, owner.getBbHeight() * 0.6D, 0.0D);
+        }
+        double height = Math.max(0.0D, owner.getBbHeight() * CARRY_BACK_HEIGHT - target.getBbHeight() * 0.5D);
+        return new Vec3(0.0D, height, -(owner.getBbWidth() * CARRY_BACK_DEPTH + target.getBbWidth() * 0.5D));
+    }
+
+    private static void stopCarry(ManasSkillInstance instance, LivingEntity entity) {
+        if (!isCarrying(instance)) {
+            return;
+        }
+
+        LivingEntity target = MultiArms.getHeldTarget(instance, entity, CARRY_TAG);
+        MultiArms.clearHeld(instance, entity, CARRY_TAG);
+        CARRIES.removeIf(carry -> carry.owner() == entity);
+        if (target != null && entity.level() instanceof ServerLevel level) {
+            Vec3 back = Vec3.directionFromRotation(0.0F, entity.yBodyRot).reverse();
+            Vec3 pos = entity.position().add(back.scale(entity.getBbWidth() * 0.5D + target.getBbWidth() * 0.5D + 0.3D));
+            if (level.noCollision(target, target.getDimensions(target.getPose()).makeBoundingBox(pos))) {
+                target.teleportTo(pos.x, pos.y, pos.z);
+            }
+            target.resetFallDistance();
+            if (!hitGround(level, target)) {
+                SOFT_LANDING.add(target);
+            }
+            playSound(level, entity.position(), SoundEvents.ARMOR_EQUIP_ELYTRA.value(), 1.0F, 1.3F);
+        }
+    }
+
+    private static boolean tickCarry(Carry carry) {
+        ManasSkillInstance instance = carry.instance();
+        LivingEntity owner = carry.owner();
+        if (!isCarrying(instance)) {
+            return true;
+        }
+
+        LivingEntity target = MultiArms.getHeldTarget(instance, owner, CARRY_TAG);
+        if (!owner.isAlive() || owner.isRemoved() || target == null) {
+            if (target == null && owner.level() instanceof ServerLevel level && level.getEntity(instance.getOrCreateTag().getUUID(CARRY_TAG)) instanceof LivingEntity dropped && !hitGround(level, dropped)) {
+                SOFT_LANDING.add(dropped);
+            }
+            MultiArms.clearHeld(instance, owner, CARRY_TAG);
+            instance.setCoolDown(CONFIG.carryCooldown, CARRY);
+            return true;
+        }
+
+        MultiArms.holdAt(owner, target, getCarryOffset(owner, target), MultiArms.HOLD_BODY, true, false, true);
+        target.setYRot(owner.yBodyRot);
+        target.setYBodyRot(owner.yBodyRot);
+        target.setYHeadRot(owner.yBodyRot);
+        target.resetFallDistance();
+        if (owner.tickCount % BASE_CONFIG.Mastery.masteryHoldTick == 0) {
+            instance.addMasteryPoint(owner);
+        }
+        return false;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onCarrierAttack(LivingIncomingDamageEvent event) {
+        LivingEntity target = event.getEntity();
+        if (target.level().isClientSide || CARRIES.isEmpty() || !(event.getSource().getEntity() instanceof LivingEntity carrier)) {
+            return;
+        }
+
+        if (getWing(carrier).filter(WingQuirk::isCarrying).filter(instance -> MultiArms.getHeldTarget(instance, carrier, CARRY_TAG) == target).isPresent()) {
+            event.setCanceled(true);
+        }
+    }
+
     public static boolean isAirborne(LivingEntity entity) {
         return !entity.onGround() && !entity.isInLiquid() && !entity.isPassenger();
     }
@@ -890,6 +1044,10 @@ public class WingQuirk extends Skill {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (!CARRIES.isEmpty()) {
+            CARRIES.removeIf(WingQuirk::tickCarry);
+        }
+
         if (!DIVES.isEmpty()) {
             DIVES.removeIf(dive -> {
                 boolean over = tickDive(dive);
@@ -913,6 +1071,7 @@ public class WingQuirk extends Skill {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
+        CARRIES.clear();
         DIVES.clear();
         RISES.clear();
         SOFT_LANDING.clear();

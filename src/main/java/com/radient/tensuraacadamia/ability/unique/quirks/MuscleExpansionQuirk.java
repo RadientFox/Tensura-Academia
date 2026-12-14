@@ -85,6 +85,10 @@ public class MuscleExpansionQuirk extends Skill {
         super(Skill.SkillType.UNIQUE);
     }
 
+    public @Nullable ResourceLocation getSkillIcon() {
+        return ResourceLocation.fromNamespaceAndPath("tracadamia", "textures/skill/unique/muscle_expansion.png");
+    }
+
     @Override
     public int getMaxMastery() {
         return (int) CONFIG.masteryPoints;

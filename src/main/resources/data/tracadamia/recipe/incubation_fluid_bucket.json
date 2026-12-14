@@ -1,0 +1,16 @@
+{
+  "type": "tensura:smithing_bench",
+  "input1": {
+    "item": "minecraft:water_bucket"
+  },
+  "input2": {
+    "item": "tensura:magic_stone"
+  },
+  "inputAmount1": 1,
+  "inputAmount2": 1,
+  "output": {
+    "count": 1,
+    "id": "tracadamia:incubation_fluid_bucket"
+  },
+  "schematics": []
+}

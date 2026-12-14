@@ -115,6 +115,10 @@ public class WeldQuirk extends Skill {
         super(Skill.SkillType.UNIQUE);
     }
 
+    public @Nullable ResourceLocation getSkillIcon() {
+        return ResourceLocation.fromNamespaceAndPath("tracadamia", "textures/skill/unique/weld.png");
+    }
+
     @Override
     public int getMaxMastery() {
         return (int) CONFIG.masteryPoints;

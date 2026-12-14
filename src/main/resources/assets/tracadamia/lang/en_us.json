@@ -296,8 +296,10 @@
   "tracadamia.skill.springlike_limbs": "Springlike Limbs",
   "tracadamia.skill.mode.springlike_limbs.spring_punch": "Spring punch",
   "tracadamia.skill.mode.springlike_limbs.super_jump": "Super jump",
-  "tracadamia.skill.mode.springlike_limbs.energy": "Energy",
-  "tracadamia.skill.springlike_limbs.energy": "Arm energy: %s/%s | Leg energy: %s/%s",
+  "tracadamia.skill.mode.springlike_limbs.hammer_drop": "Hammer Drop",
+  "tracadamia.skill.mode.springlike_limbs.rebound": "Rebound",
+  "tracadamia.skill.mode.springlike_limbs.coil_dash": "Coil Dash",
+  "tracadamia.skill.mode.springlike_limbs.spring_cannon": "Spring Cannon",
   "tracadamia.skill.springlike_limbs.spring_punch_armed": "Spring punch armed",
   "tracadamia.skill.springlike_limbs.spring_punch_disarmed": "Spring punch disarmed",
   "tracadamia.skill.springlike_limbs.super_jump_armed": "Super jump armed",
@@ -529,9 +531,11 @@
   "tracadamia.skill.mode.wing.boost": "Boost",
   "tracadamia.skill.mode.wing.dive": "Dive",
   "tracadamia.skill.mode.wing.airborne": "Airborne",
+  "tracadamia.skill.mode.wing.carry": "Carry",
   "tracadamia.skill.wing.not_flying": "You have to be flying to boost",
   "tracadamia.skill.wing.on_ground": "You're already on the ground",
   "tracadamia.skill.wing.not_on_ground": "You have to be on the ground",
+  "tracadamia.skill.wing.aggressive": "It's too aggressive to carry",
 
   "tracadamia.skill.zombie_virus": "Zombie Virus",
   "tracadamia.skill.mode.zombie_virus.zombie_creation": "Zombie Creation",
@@ -796,6 +800,7 @@
   "tracadamia.skill.warping.emergency_target": "Emergency ally: %s",
   "tracadamia.skill.warping.emergency_target_off": "Crouch and activate to turn Emergency Exit on",
   "tracadamia.skill.warping.no_emergency_ally": "Pick an emergency ally first",
+  "tracadamia.gui.wheel.page": "Page %s / %s, scroll for more",
 
   "tracadamia.skill.new_order": "New Order",
   "tracadamia.skill.new_order.description": "Touch something and call out its name, then give it a rule. Only two rules can be in effect at once. With Harden Into My Shape in effect the air copy can use Thunder Strike, Solar Beam and Body of Air, and inside Body of Air it can use Fist Bump To The Earth (crouch for Wind Clap) and Air Spear. Air Control and The Ground Is Spiky give New Order skills of their own while they're in effect.",
@@ -995,6 +1000,229 @@
   "tracadamia.skill.new_order.body_broken": "The body of air was broken",
   "tracadamia.skill.new_order.body_reforming": "The body of air isn't ready",
   "tracadamia.skill.new_order.body_title": "Body of Air %s/%s",
+
+  "tracadamia.skill.blueflame": "Blueflame",
+  "tracadamia.skill.blueflame.description": "",
+
+  "tracadamia.skill.mode.blueflame.flashfire_fist": "Flashfire Fist",
+  "tracadamia.skill.mode.blueflame.jet_burn": "Jet Burn",
+  "tracadamia.skill.mode.blueflame.vanishing_fist": "Vanishing Fist",
+  "tracadamia.skill.mode.blueflame.hell_spider": "Hell Spider",
+  "tracadamia.skill.mode.blueflame.hell_minefield": "Hell Minefield",
+  "tracadamia.skill.mode.blueflame.prominence_burn": "Prominence Burn",
+  "tracadamia.skill.mode.blueflame.phosphor": "Phosphor",
+
+  "tracadamia.skill.blueflame.phosphor_on": "Phosphor",
+  "tracadamia.skill.blueflame.phosphor_active": "Phosphor is already active",
+
+  "tracadamia.skill.hell_flame": "Hellflame",
+  "tracadamia.skill.hell_flame.description": "",
+
+  "tracadamia.skill.mode.hell_flame.flashfire_fist": "Flashfire Fist",
+  "tracadamia.skill.mode.hell_flame.jet_burn": "Jet Burn",
+  "tracadamia.skill.mode.hell_flame.ignited_arrow": "Ignited Arrow",
+  "tracadamia.skill.mode.hell_flame.hell_spider": "Hell Spider",
+  "tracadamia.skill.mode.hell_flame.flare_circle": "Flare Circle",
+  "tracadamia.skill.mode.hell_flame.prominence_burn": "Prominence Burn",
+
+  "tracadamia.skill.hell_flame.ultra_miss": "The dash missed",
+
+  "tracadamia.skill.flame.no_target": "Look at a target",
+  "tracadamia.skill.flame.empty_hand": "Your main hand has to be empty",
+  "tracadamia.skill.flame.not_on_ground": "You have to be on the ground",
+  "tracadamia.skill.flame.prominence_ready": "Prominence Burn is charged",
+  "tracadamia.skill.flame.prominence_fizzle": "Prominence Burn wasn't fully charged",
+
+  "tracadamia.skill.frost": "Frost",
+  "tracadamia.skill.frost.description": "",
+
+  "tracadamia.skill.mode.frost.icicle_volley": "Icicle Volley",
+  "tracadamia.skill.mode.frost.frostline": "Frostline",
+  "tracadamia.skill.mode.frost.freeze": "Freeze",
+  "tracadamia.skill.mode.frost.impale": "Impale",
+  "tracadamia.skill.mode.frost.glacier": "Glacier",
+  "tracadamia.skill.mode.frost.frost_armor": "Frost Armor",
+
+  "tracadamia.skill.frost.no_target": "Touch a target within reach",
+  "tracadamia.skill.frost.already_frozen": "That target is frozen",
+
+
+  "tracadamia.skill.ice_ply": "Ice Ply",
+  "tracadamia.skill.ice_ply.description": "",
+
+  "tracadamia.skill.mode.ice_ply.ice_shards": "Ice Shards",
+  "tracadamia.skill.mode.ice_ply.ice_spike": "Ice Spike",
+  "tracadamia.skill.mode.ice_ply.ice_platform": "Ice Platform",
+  "tracadamia.skill.mode.ice_ply.ice_arena": "Ice Arena",
+  "tracadamia.skill.mode.ice_ply.ice_dragon": "Ice Dragon",
+
+  "tracadamia.skill.ice_ply.no_ice": "There's no ice or water nearby",
+  "tracadamia.skill.ice_ply.no_target": "No target in range",
+
+  "tracadamia.skill.fly_swatter": "Fly Swatter",
+  "tracadamia.skill.fly_swatter.description": "",
+
+  "tracadamia.skill.mode.fly_swatter.backhand": "Backhand",
+  "tracadamia.skill.mode.fly_swatter.sweep": "Sweep",
+  "tracadamia.skill.mode.fly_swatter.swat": "Swat",
+  "tracadamia.skill.mode.fly_swatter.slam": "Slam",
+
+  "tracadamia.skill.fly_swatter.no_target": "No target in range",
+
+  "tracadamia.skill.heavy_payload": "Heavy Payload",
+  "tracadamia.skill.heavy_payload.description": "",
+
+  "tracadamia.skill.mode.heavy_payload.physical_amp": "Physical Amp",
+  "tracadamia.skill.mode.heavy_payload.quirk_amp": "Quirk Amp",
+
+  "tracadamia.skill.heavy_payload.amp_level": "Physical Amp level: %s/%s",
+  "tracadamia.skill.heavy_payload.quirk_amped": "Your next quirk move is amped",
+  "tracadamia.skill.heavy_payload.quirk_amp_given": "Amped %s's next quirk move",
+
+  "tracadamia.skill.air_cannon": "Air Cannon",
+  "tracadamia.skill.air_cannon.description": "Fire compressed air",
+
+  "tracadamia.skill.mode.air_cannon.burst": "Burst",
+  "tracadamia.skill.mode.air_cannon.wind_blade": "Wind Blade",
+
+  "tracadamia.skill.air_walk": "Air Walk",
+  "tracadamia.skill.air_walk.description": "",
+
+  "tracadamia.skill.mode.air_walk.rise": "Rise",
+  "tracadamia.skill.mode.air_walk.walk": "Walk",
+
+  "tracadamia.skill.comic": "Comic",
+  "tracadamia.skill.comic.description": "",
+
+  "tracadamia.skill.mode.comic.boing": "Boing",
+  "tracadamia.skill.mode.comic.ka_boom": "KA-BOOM!",
+  "tracadamia.skill.mode.comic.zap": "ZAP",
+  "tracadamia.skill.mode.comic.zzz": "Zzz",
+  "tracadamia.skill.mode.comic.smooch": "SMOOCH!",
+
+  "tracadamia.skill.comic.no_target": "No target in range",
+  "tracadamia.skill.comic.resisted": "%s resisted it",
+  "tracadamia.skill.comic.charmed": "%s has been charmed",
+
+  "tracadamia.skill.spray_bottle": "Spray Bottle",
+  "tracadamia.skill.spray_bottle.description": "",
+
+  "tracadamia.skill.mode.spray_bottle.liquid": "Liquid",
+  "tracadamia.skill.mode.spray_bottle.stream": "Stream",
+  "tracadamia.skill.mode.spray_bottle.jet": "Jet",
+  "tracadamia.skill.mode.spray_bottle.mist": "Mist",
+  "tracadamia.skill.mode.spray_bottle.spray_mixture": "Spray Mixture",
+
+  "tracadamia.skill.spray_bottle.water": "Water",
+  "tracadamia.skill.spray_bottle.poison": "Poison",
+  "tracadamia.skill.spray_bottle.corrosion": "Corrosion",
+  "tracadamia.skill.spray_bottle.medicinal": "Medicinal",
+  "tracadamia.skill.spray_bottle.none": "None",
+  "tracadamia.skill.spray_bottle.liquid_set": "Liquid: %s",
+  "tracadamia.skill.spray_bottle.mixture_set": "Mixture: %s",
+  "tracadamia.skill.spray_bottle.empty": "Not enough liquid",
+  "tracadamia.skill.spray_bottle.used": "Used %s liquid, %s left",
+  "tracadamia.skill.spray_bottle.no_helmet": "Helmets don't fit on a spray head",
+
+  "tracadamia.skill.luminescence": "Luminescence",
+  "tracadamia.skill.luminescence.description": "",
+
+  "tracadamia.skill.mode.luminescence.flash_burst": "Flash Burst",
+  "tracadamia.skill.mode.luminescence.light_lance": "Light Lance",
+  "tracadamia.skill.mode.luminescence.pure_light": "Pure Light",
+
+  "tracadamia.skill.luminescence.charge": "Charging %s light (%s left)",
+
+  "tracadamia.skill.quirk_cloning": "Quirk Cloning",
+  "tracadamia.skill.quirk_cloning.description": "",
+
+  "tracadamia.skill.mode.quirk_cloning.clones": "Clone",
+
+  "tracadamia.skill.quirk_cloning.dna_collected": "Collected %s DNA",
+  "tracadamia.skill.quirk_cloning.dna_added": "Added %s %s DNA (%s stored)",
+  "tracadamia.skill.quirk_cloning.missing_dna": "Not enough DNA",
+  "tracadamia.skill.quirk_cloning.cloned": "Cloned %s",
+  "tracadamia.skill.quirk_cloning.use_sequencer": "Put this in a DNA Sequencer to implant it",
+  "tracadamia.skill.quirk_cloning.stockpiled": "%s was added to All For One",
+  "tracadamia.skill.quirk_cloning.cant_stockpile": "All For One can't contain %s",
+
+  "tracadamia.gui.quirk_cloning.title": "Quirk Cloning",
+  "tracadamia.gui.quirk_cloning.hint": "Crouch and use Clones while holding DNA to add it",
+  "tracadamia.gui.quirk_cloning.empty": "No DNA yet, hit quirk users with a sword or knife",
+  "tracadamia.gui.quirk_cloning.clone": "Clone",
+  "tracadamia.gui.quirk_cloning.amount": "%s %s/%s",
+  "tracadamia.gui.quirk_cloning.yours": "%s (yours)",
+
+  "container.tracadamia.dna_sequencer": "DNA Sequencer",
+  "tracadamia.gui.dna_sequencer.no_subject": "No subject",
+  "tracadamia.gui.dna_sequencer.success": "Success: %s",
+  "tracadamia.gui.dna_sequencer.nomu": "Nomu: %s",
+  "tracadamia.gui.dna_sequencer.quirks": "Quirks: %s",
+  "tracadamia.gui.dna_sequencer.none": "None",
+  "tracadamia.gui.dna_sequencer.no_clone": "Insert a cloned quirk",
+  "tracadamia.gui.dna_sequencer.no_vat": "The vat isn't complete",
+  "tracadamia.gui.dna_sequencer.no_subject_vat": "No subject inside",
+  "tracadamia.gui.dna_sequencer.has_quirk": "They subject already has this quirk",
+  "tracadamia.gui.dna_sequencer.ready": "Ready",
+  "tracadamia.gui.dna_sequencer.running": "Implanting %s%%",
+
+  "tracadamia.dna_sequencer.implanted": "%s was implanted",
+  "tracadamia.dna_sequencer.failed": "The implant failed",
+  "tracadamia.dna_sequencer.interrupted": "The implant was interrupted",
+
+  "tracadamia.race.nomu": "Nomu",
+  "tracadamia.race.nomu.description": "Nomu Desc",
+  "tracadamia.race.nomu.turned": "You've become a Nomu",
+
+  "entity.tracadamia.flame_pillar": "Flame Pillar",
+  "entity.tracadamia.frost_glacier": "Glacier",
+  "entity.tracadamia.frost_icicle": "Icicle",
+  "entity.tracadamia.ice_ply_dragon": "Ice Dragon",
+  "entity.tracadamia.flame_arrow": "Ignited Arrow",
+  "entity.tracadamia.comic_word": "Word",
+  "entity.tracadamia.light_lance": "Light Lance",
+
+  "item.tracadamia.quirk_dna": "Quirk DNA",
+  "item.tracadamia.quirk_dna.type": "Type: %s",
+  "item.tracadamia.quirk_dna.unknown": "Unknown",
+  "item.tracadamia.cloned_quirk": "Cloned Quirk",
+  "item.tracadamia.cloned_quirk.type": "Quirk: %s",
+  "item.tracadamia.incubation_fluid_bucket": "Incubation Fluid Bucket",
+  "block.tracadamia.dna_sequencer": "DNA Sequencer",
+  "block.tracadamia.incubation_fluid": "Incubation Fluid",
+  "fluid_type.tracadamia.incubation_fluid": "Incubation Fluid",
+
+  "tracadamia.skill.soul": "Soul",
+  "tracadamia.skill.soul.description": "Toggle to summon Pino",
+
+  "tracadamia.skill.mode.soul.courier": "Courier",
+  "tracadamia.skill.mode.soul.decoy": "Decoy",
+  "tracadamia.skill.mode.soul.support": "Support Mode",
+  "tracadamia.skill.mode.soul.scout": "Scout Mode",
+  "tracadamia.skill.mode.soul.recovery": "Recovery Mode",
+
+  "tracadamia.skill.soul.not_summoned": "Pino isn't summoned",
+  "tracadamia.skill.soul.reviving": "Pino comes back in %ss",
+  "tracadamia.skill.soul.died": "Pino has died, he'll be back in %ss",
+  "tracadamia.skill.soul.revived": "Pino is back",
+  "tracadamia.skill.soul.courier_on": "Courier on",
+  "tracadamia.skill.soul.courier_off": "Courier off",
+  "tracadamia.skill.soul.support": "Pino is supporting %s",
+  "tracadamia.skill.soul.scout": "Pino is scouting",
+  "tracadamia.skill.soul.recovery": "Pino is healing %s",
+  "tracadamia.skill.soul.spotted": "Pino spotted %s",
+  "tracadamia.skill.soul.no_target": "Look at a target",
+
+  "entity.tracadamia.pino": "Pino",
+
+  "tracadamia.skill.plus_ultra": "Plus Ultra",
+  "tracadamia.skill.plus_ultra.description": "Go Beyond",
+  "tracadamia.skill.mode.plus_ultra.plus_ultra": "Plus Ultra",
+
+  "tracadamia.skill.plus_ultra.callout": "PLUS ULTRA!",
+  "tracadamia.skill.plus_ultra.active": "Plus Ultra is already active",
+  "tracadamia.skill.plus_ultra.low": "The meter needs at least %s%%",
+  "tracadamia.skill.plus_ultra.ended": "Plus Ultra has ended",
 
   "effect.tracadamia.splinter": "Splinter",
   "tracadamia.skill.wooden_swords_from_his_hands": "Wooden Swords From His Hands",

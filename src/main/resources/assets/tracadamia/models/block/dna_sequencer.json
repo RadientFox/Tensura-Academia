@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "tracadamia:block/dna_sequencer_end",
+    "side": "tracadamia:block/dna_sequencer"
+  }
+}

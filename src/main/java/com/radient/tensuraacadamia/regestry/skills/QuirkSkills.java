@@ -4,6 +4,8 @@ import com.radient.tensuraacadamia.ability.ultimate.ofaembers.OFA1st_Embers;
 import com.radient.tensuraacadamia.ability.ultimate.ofaembers.OFA2nd_Embers;
 import com.radient.tensuraacadamia.ability.ultimate.ofausers.*;
 import com.radient.tensuraacadamia.ability.unique.quirks.DangerSenseQuirk;
+import com.radient.tensuraacadamia.ability.extra.PlusUltraSkill;
+import com.radient.tensuraacadamia.ability.extra.cloning.QuirkCloningSkill;
 import com.radient.tensuraacadamia.ability.ultimate.AllForOne;
 import com.radient.tensuraacadamia.ability.unique.quirks.*;
 import com.radient.tensuraacadamia.ability.unique.quirks.neworder.NewOrderQuirk;
@@ -132,6 +134,20 @@ public class QuirkSkills {
     public static final RegistrySupplier<TripodQuirk> TRIPOD = register("tripod", TripodQuirk::new);
     public static final RegistrySupplier<WarpingQuirk> WARPING = register("warping", WarpingQuirk::new);
     public static final RegistrySupplier<NewOrderQuirk> NEW_ORDER = register("new_order", NewOrderQuirk::new);
+    public static final RegistrySupplier<BlueflameQuirk> BLUEFLAME = register("blueflame", BlueflameQuirk::new);
+    public static final RegistrySupplier<EndeavorHellflameQuirk> HELL_FLAME = register("hell_flame", EndeavorHellflameQuirk::new);
+    public static final RegistrySupplier<SoulQuirk> SOUL = register("soul", SoulQuirk::new);
+    public static final RegistrySupplier<PlusUltraSkill> PLUS_ULTRA = register("plus_ultra", PlusUltraSkill::new);
+    public static final RegistrySupplier<FrostQuirk> FROST = register("frost", FrostQuirk::new);
+    public static final RegistrySupplier<IcePlyQuirk> ICE_PLY = register("ice_ply", IcePlyQuirk::new);
+    public static final RegistrySupplier<FlySwatterQuirk> FLY_SWATTER = register("fly_swatter", FlySwatterQuirk::new);
+    public static final RegistrySupplier<HeavyPayloadQuirk> HEAVY_PAYLOAD = register("heavy_payload", HeavyPayloadQuirk::new);
+    public static final RegistrySupplier<AirCannonQuirk> AIR_CANNON = register("air_cannon", AirCannonQuirk::new);
+    public static final RegistrySupplier<AirWalkQuirk> AIR_WALK = register("air_walk", AirWalkQuirk::new);
+    public static final RegistrySupplier<QuirkCloningSkill> QUIRK_CLONING = register("quirk_cloning", QuirkCloningSkill::new);
+    public static final RegistrySupplier<ComicQuirk> COMIC = register("comic", ComicQuirk::new);
+    public static final RegistrySupplier<SprayBottleQuirk> SPRAY_BOTTLE = register("spray_bottle", SprayBottleQuirk::new);
+    public static final RegistrySupplier<LuminescenceQuirk> LUMINESCENCE = register("luminescence", LuminescenceQuirk::new);
 
 
     public static final RegistrySupplier<DecayQuirk> DECAY = register("decay", DecayQuirk::new);

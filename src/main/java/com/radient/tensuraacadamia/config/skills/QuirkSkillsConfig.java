@@ -67,6 +67,20 @@ public class QuirkSkillsConfig extends ManasConfig {
     public Tripod Tripod = new Tripod();
     public Warping Warping = new Warping();
     public NewOrder NewOrder = new NewOrder();
+    public Blueflame Blueflame = new Blueflame();
+    public Hellflame Hellflame = new Hellflame();
+    public Soul Soul = new Soul();
+    public PlusUltra PlusUltra = new PlusUltra();
+    public Frost Frost = new Frost();
+    public IcePly IcePly = new IcePly();
+    public FlySwatter FlySwatter = new FlySwatter();
+    public HeavyPayload HeavyPayload = new HeavyPayload();
+    public AirCannon AirCannon = new AirCannon();
+    public AirWalk AirWalk = new AirWalk();
+    public QuirkCloning QuirkCloning = new QuirkCloning();
+    public Comic Comic = new Comic();
+    public SprayBottle SprayBottle = new SprayBottle();
+    public Luminescence Luminescence = new Luminescence();
     public Blast Blast = new Blast();
 
     public static class Blast extends ManasSubConfig {
@@ -477,6 +491,10 @@ public class QuirkSkillsConfig extends ManasConfig {
         public double outputDamage = 5.0;
         @Comment("Increase: Physical damage added per level while mastered")
         public double outputDamageMastered = 10.0;
+        @Comment("Increase: Armor added per level")
+        public double outputArmor = 1.5;
+        @Comment("Increase: Armor added per level while mastered")
+        public double outputArmorMastered = 3.0;
 
         public KineticBooster() {
         }
@@ -488,21 +506,21 @@ public class QuirkSkillsConfig extends ManasConfig {
         @Comment("Aura cost per activation")
         public double auraCost = 100.0;
 
+        @Comment("Energy: Max energy")
+        public double maxEnergy = 150.0;
+        @Comment("Energy: Max energy while mastered")
+        public double maxEnergyMastered = 300.0;
+
         @Comment("Store Arms: Energy stored per physical attack")
         public double armEnergyPerAttack = 2.0;
-        @Comment("Store Arms: Max energy")
-        public double maxArmEnergy = 100.0;
-        @Comment("Store Arms: Max energy while mastered")
-        public double maxArmEnergyMastered = 200.0;
 
         @Comment("Store Legs: Energy stored per crouch or jump")
         public double legEnergyPerMove = 1.0;
         @Comment("Store Legs: Fall damage reduction, the reduced damage is stored as energy")
         public double fallReduction = 0.75;
-        @Comment("Store Legs: Max energy")
-        public double maxLegEnergy = 50.0;
-        @Comment("Store Legs: Max energy while mastered")
-        public double maxLegEnergyMastered = 100.0;
+
+        @Comment("Coil Efficiency: % of energy taken away from moves that use energy")
+        public double coilEfficiencyReduction = 0.5;
 
         @Comment("Spring Punch: Cooldown in seconds")
         public int springPunchCooldown = 6;
@@ -518,11 +536,60 @@ public class QuirkSkillsConfig extends ManasConfig {
         @Comment("Super Jump: Energy used per jump")
         public double superJumpCost = 5.0;
 
-        @Comment("Energy: Cooldown in seconds")
-        public int energyCooldown = 0;
+        @Comment("Hammer Drop: Aura cost")
+        public double hammerDropAuraCost = 200.0;
+        @Comment("Hammer Drop: Cooldown in seconds")
+        public int hammerDropCooldown = 8;
+        @Comment("Hammer Drop: Blocks the user springs up")
+        public double hammerDropHeight = 8.0;
+        @Comment("Hammer Drop: Radius of the slam")
+        public double hammerDropRadius = 5.0;
+        @Comment("Hammer Drop: Damage per energy stored")
+        public double hammerDropDamage = 1.0;
+        @Comment("Hammer Drop: Energy stored on landing")
+        public double hammerDropEnergy = 20.0;
 
-        @Comment("Mastery: Energy each body part builds up every second while toggled on")
-        public double energyPerSecondMastered = 2.0;
+        @Comment("Rebound: Aura cost")
+        public double reboundAuraCost = 150.0;
+        @Comment("Rebound: Cooldown in seconds")
+        public int reboundCooldown = 12;
+        @Comment("Rebound: Seconds the counter window lasts")
+        public double reboundSeconds = 3.0;
+        @Comment("Rebound: Seconds the counter window lasts with mastery")
+        public double reboundSecondsMastered = 5.0;
+        @Comment("Rebound: Energy stored per damage absorbed")
+        public double reboundEnergy = 1.0;
+        @Comment("Rebound: Energy stored per damage absorbed with mastery")
+        public double reboundEnergyMastered = 2.0;
+
+        @Comment("Coil Dash: Aura cost")
+        public double coilDashAuraCost = 150.0;
+        @Comment("Coil Dash: Cooldown in seconds")
+        public int coilDashCooldown = 6;
+        @Comment("Coil Dash: Distance with almost no energy")
+        public double coilDashMinDistance = 8.0;
+        @Comment("Coil Dash: Distance added per energy used")
+        public double coilDashDistance = 0.15;
+        @Comment("Coil Dash: Farthest distance")
+        public double coilDashMaxDistance = 45.0;
+        @Comment("Coil Dash: Up tilt added to the dash")
+        public double coilDashLift = 0.15;
+        @Comment("Coil Dash: Damage per block per second of speed")
+        public double coilDashDamage = 2.0;
+
+        @Comment("Spring Cannon: Aura cost")
+        public double springCannonAuraCost = 300.0;
+        @Comment("Spring Cannon: Cooldown in seconds")
+        public int springCannonCooldown = 15;
+        @Comment("Spring Cannon: Size of the shockwave")
+        public double springCannonSize = 16.0;
+        @Comment("Spring Cannon: Size of the shockwave with mastery")
+        public double springCannonSizeMastered = 32.0;
+        @Comment("Spring Cannon: Damage per energy used")
+        public double springCannonDamage = 1.5;
+
+        @Comment("Mastery: Energy built up every second while toggled on")
+        public double energyPerSecondMastered = 4.0;
 
         public SpringlikeLimbs() {
         }
@@ -693,6 +760,17 @@ public class QuirkSkillsConfig extends ManasConfig {
         public double multiplierPerLevel = 0.05;
         @Comment("Increase: Physical damage multiplier per level while mastered")
         public double multiplierPerLevelMastered = 0.10;
+        @Comment("Increase: Armor multiplier per level")
+        public double armorPerLevel = 0.025;
+        @Comment("Increase: Armor multiplier per level while mastered")
+        public double armorPerLevelMastered = 0.05;
+
+        @Comment("Attribute Multiplier: Elemental boost added")
+        public double elementBoost = 1.0;
+        @Comment("Attribute Multiplier: Frost Glacier range and size multiplier")
+        public double glacierMultiplier = 1.5;
+        @Comment("Attribute Multiplier: Springlike Limbs passive energy multiplier")
+        public double springEnergyMultiplier = 1.5;
 
         public Multiplier() {
         }
@@ -2157,6 +2235,17 @@ public class QuirkSkillsConfig extends ManasConfig {
         @Comment("Dive: Degrees a target can be locked onto")
         public double diveAimDegrees = 15.0;
 
+        @Comment("Carry: Aura cost")
+        public double carryAuraCost = 100.0;
+        @Comment("Carry: Cooldown in seconds")
+        public int carryCooldown = 2;
+        @Comment("Carry: Grab range")
+        public double carryRange = 3.0;
+        @Comment("Carry: Largest size that can be carried compared to the user")
+        public double carryMaxSize = 1.25;
+        @Comment("Carry: % of flight speed taken away while carrying")
+        public double carryFlightReduction = 0.15;
+
         public Wing() {
         }
     }
@@ -3109,6 +3198,1145 @@ public class QuirkSkillsConfig extends ManasConfig {
         public double clapKnockback = 25.0;
 
         public NewOrder() {
+        }
+    }
+
+    public static class Blueflame extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("Cold Tolerance: Flame boost added")
+        public double flameBoost = 2.0;
+        @Comment("Cold Tolerance: Heat where the user's flames start burning them")
+        public double burnHeat = 60.0;
+        @Comment("Cold Tolerance: % of max HP the user's flames burn them for each second")
+        public double burnHealthDamage = 0.02;
+        @Comment("Cold Tolerance: % of max HP the user's flames burn them for each second while overheated")
+        public double overheatHealthDamage = 0.05;
+        @Comment("Cold Tolerance: Heat lost each second")
+        public double heatLoss = 6.0;
+        @Comment("Cold Tolerance: Seconds without using flames before heat starts dropping")
+        public int coolSeconds = 3;
+        @Comment("Cold Tolerance: Heat the user has to cool down to before they stop overheating")
+        public double overheatRecoverHeat = 40.0;
+        @Comment("Cold Tolerance: Heat lost per cold gained from Frost")
+        public double frostHeatReduction = 1.0;
+
+        @Comment("Enhanced Flames: % of flame damage dealt again as soul damage")
+        public double soulDamagePercent = 0.25;
+
+        @Comment("Flashfire Fist: Aura cost")
+        public double fistAuraCost = 1_000.0;
+        @Comment("Flashfire Fist: Flame damage per second")
+        public double fistDamage = 50.0;
+        @Comment("Flashfire Fist: Heat damage per second")
+        public double fistHeatDamage = 50.0;
+        @Comment("Flashfire Fist: Range")
+        public double fistRange = 30.0;
+        @Comment("Flashfire Fist: Width of the beam")
+        public double fistSize = 1.4;
+        @Comment("Flashfire Fist: Seconds it can be held before overheating")
+        public int fistSeconds = 5;
+        @Comment("Flashfire Fist: Heat gained each second")
+        public double fistHeat = 8.0;
+        @Comment("Flashfire Fist: Heat gained each second past the hold limit")
+        public double fistOverHeat = 40.0;
+        @Comment("Flashfire Fist: Cooldown in seconds")
+        public int fistCooldown = 7;
+
+        @Comment("Jet Burn: Aura cost")
+        public double jetAuraCost = 1_500.0;
+        @Comment("Jet Burn: Range")
+        public double jetRange = 32.0;
+        @Comment("Jet Burn: Flame damage added to the user's melee damage")
+        public double jetDamage = 150.0;
+        @Comment("Jet Burn: Speed in blocks per second")
+        public double jetSpeed = 40.0;
+        @Comment("Jet Burn: Blocks the target is knocked away")
+        public double jetKnockback = 4.0;
+        @Comment("Jet Burn: Heat gained")
+        public double jetHeat = 10.0;
+        @Comment("Jet Burn: Cooldown in seconds")
+        public int jetCooldown = 30;
+
+        @Comment("Vanishing Fist: Aura cost")
+        public double vanishAuraCost = 2_000.0;
+        @Comment("Vanishing Fist: Flame damage")
+        public double vanishDamage = 300.0;
+        @Comment("Vanishing Fist: % of the user's melee damage added")
+        public double vanishDamagePercent = 0.5;
+        @Comment("Vanishing Fist: Range")
+        public double vanishRange = 6.0;
+        @Comment("Vanishing Fist: Radius of the explosion")
+        public double vanishRadius = 3.0;
+        @Comment("Vanishing Fist: Width of the fist")
+        public double vanishSize = 1.8;
+        @Comment("Vanishing Fist: Heat gained")
+        public double vanishHeat = 15.0;
+        @Comment("Vanishing Fist: Cooldown in seconds")
+        public int vanishCooldown = 20;
+
+        @Comment("Hell Spider: Aura cost")
+        public double spiderAuraCost = 1_000.0;
+        @Comment("Hell Spider: Flame damage")
+        public double spiderDamage = 100.0;
+        @Comment("Hell Spider: Heat damage")
+        public double spiderHeatDamage = 100.0;
+        @Comment("Hell Spider: Range")
+        public double spiderRange = 7.0;
+        @Comment("Hell Spider: Width of the swipe")
+        public double spiderSize = 6.0;
+        @Comment("Hell Spider: Seconds the claw marks burn on the ground")
+        public int spiderMarkSeconds = 6;
+        @Comment("Hell Spider: Heat gained")
+        public double spiderHeat = 8.0;
+        @Comment("Hell Spider: Cooldown in seconds")
+        public int spiderCooldown = 12;
+
+        @Comment("Hell Minefield: Aura cost")
+        public double minefieldAuraCost = 2_000.0;
+        @Comment("Hell Minefield: Radius")
+        public double minefieldRadius = 15.0;
+        @Comment("Hell Minefield: Flame damage per second")
+        public double minefieldDamage = 100.0;
+        @Comment("Hell Minefield: Seconds each pillar lasts")
+        public int minefieldPillarSeconds = 5;
+        @Comment("Hell Minefield: Ticks between pillars")
+        public int minefieldInterval = 5;
+        @Comment("Hell Minefield: Height of each pillar")
+        public double minefieldPillarHeight = 6.0;
+        @Comment("Hell Minefield: Most pillars up at once")
+        public int minefieldPillarCount = 24;
+        @Comment("Hell Minefield: Heat gained each second")
+        public double minefieldHeat = 4.0;
+        @Comment("Hell Minefield: Cooldown in seconds")
+        public int minefieldCooldown = 10;
+
+        @Comment("Prominence Burn: Aura cost")
+        public double prominenceAuraCost = 10_000.0;
+        @Comment("Prominence Burn: Seconds to charge")
+        public int prominenceChargeSeconds = 10;
+        @Comment("Prominence Burn: Flame damage")
+        public double prominenceDamage = 250.0;
+        @Comment("Prominence Burn: Range")
+        public double prominenceRange = 60.0;
+        @Comment("Prominence Burn: Width of the beam")
+        public double prominenceSize = 5.0;
+        @Comment("Prominence Burn: Seconds the beam lasts")
+        public double prominenceSeconds = 1.5;
+        @Comment("Prominence Burn: Seconds Infinite Regeneration acts as Ultraspeed Regeneration")
+        public int prominenceRegenSeconds = 30;
+        @Comment("Prominence Burn: Cooldown in seconds")
+        public int prominenceCooldown = 60;
+
+        @Comment("Phosphor: Aura cost")
+        public double phosphorAuraCost = 5_000.0;
+        @Comment("Phosphor: Seconds the form lasts")
+        public int phosphorSeconds = 180;
+        @Comment("Phosphor: Flame boost added")
+        public double phosphorFlameBoost = 1.5;
+        @Comment("Phosphor: % of flame damage dealt again as soul damage")
+        public double phosphorSoulDamagePercent = 1.0;
+        @Comment("Phosphor: % of max HP the user's flames burn them for each second")
+        public double phosphorHealthDamage = 0.01;
+        @Comment("Phosphor: % of max soul HP the user loses each second")
+        public double phosphorSoulHealthDamage = 0.01;
+        @Comment("Phosphor: Cooldown in seconds after the form ends")
+        public int phosphorCooldown = 300;
+
+        public Blueflame() {
+        }
+    }
+
+    public static class Hellflame extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("High Heat Tolerance: % of flame and heat damage taken away")
+        public double heatReduction = 0.5;
+
+        @Comment("Overheat: Heat lost each second")
+        public double heatLoss = 5.0;
+        @Comment("Overheat: Heat lost each second while cooling off in water, rain or from cold")
+        public double coolingHeatLoss = 20.0;
+        @Comment("Overheat: Seconds without using flames before heat starts dropping")
+        public int coolSeconds = 3;
+        @Comment("Overheat: Heat lost per cold gained from Frost")
+        public double frostHeatReduction = 1.0;
+        @Comment("Overheat: Heat the user has to cool down to before they stop overheating")
+        public double overheatRecoverHeat = 40.0;
+        @Comment("Overheat: % of movement kept while overheated")
+        public double overheatMovePercent = 0.45;
+        @Comment("Overheat: Seconds water or cold hits cool the user")
+        public int coolingSeconds = 5;
+        @Comment("Overheat: % of damage taken away from the user's attacks while cooling")
+        public double coolingReduction = 0.25;
+
+        @Comment("Flame On: Flame boost added")
+        public double flameBoost = 2.0;
+        @Comment("Flame On: Flight speed multiplier")
+        public double flightSpeedMultiplier = 1.25;
+        @Comment("Flame On: Speed in blocks per second")
+        public double boostSpeed = 50.0;
+
+        @Comment("Flashfire Fist: Aura cost")
+        public double fistAuraCost = 1_000.0;
+        @Comment("Flashfire Fist: Flame damage per second")
+        public double fistDamage = 50.0;
+        @Comment("Flashfire Fist: Heat damage per second")
+        public double fistHeatDamage = 50.0;
+        @Comment("Flashfire Fist: Range")
+        public double fistRange = 30.0;
+        @Comment("Flashfire Fist: Width of the beam")
+        public double fistSize = 1.4;
+        @Comment("Flashfire Fist: Seconds it can be held before overheating")
+        public int fistSeconds = 10;
+        @Comment("Flashfire Fist: Heat gained each second")
+        public double fistHeat = 5.0;
+        @Comment("Flashfire Fist: Heat gained each second past the hold limit")
+        public double fistOverHeat = 40.0;
+        @Comment("Flashfire Fist: Cooldown in seconds")
+        public int fistCooldown = 7;
+
+        @Comment("Jet Burn: Aura cost")
+        public double jetAuraCost = 1_500.0;
+        @Comment("Jet Burn: Range")
+        public double jetRange = 32.0;
+        @Comment("Jet Burn: Flame damage added to the user's melee damage")
+        public double jetDamage = 150.0;
+        @Comment("Jet Burn: Speed in blocks per second")
+        public double jetSpeed = 40.0;
+        @Comment("Jet Burn: Blocks the target is knocked away")
+        public double jetKnockback = 4.0;
+        @Comment("Jet Burn: Heat gained")
+        public double jetHeat = 10.0;
+        @Comment("Jet Burn: Cooldown in seconds")
+        public int jetCooldown = 30;
+        @Comment("Jet Burn Grab: Aura cost")
+        public double grabAuraCost = 3_000.0;
+        @Comment("Jet Burn Grab: Flame damage per hit")
+        public double grabDamage = 20.0;
+        @Comment("Jet Burn Grab: Seconds between hits")
+        public double grabHitSeconds = 0.25;
+        @Comment("Jet Burn Grab: Seconds the target is held")
+        public double grabSeconds = 5.0;
+        @Comment("Jet Burn Grab: Seconds before the flames turn blue")
+        public double grabBlueSeconds = 2.5;
+        @Comment("Jet Burn Grab: Damage multiplier on blue flames")
+        public double grabBlueMultiplier = 1.5;
+        @Comment("Jet Burn Grab: Targets taller than this % of the user cant be lifted")
+        public double grabSizePercent = 1.25;
+        @Comment("Jet Burn Grab: Blocks the target is lifted")
+        public double grabLift = 0.6;
+        @Comment("Jet Burn Grab: Heat gained")
+        public double grabHeat = 25.0;
+        @Comment("Jet Burn Grab: Cooldown in seconds")
+        public int grabCooldown = 45;
+
+        @Comment("Ignited Arrow: Aura cost")
+        public double arrowAuraCost = 300.0;
+        @Comment("Ignited Arrow: Flame damage")
+        public double arrowDamage = 100.0;
+        @Comment("Ignited Arrow: Speed in blocks per second")
+        public double arrowSpeed = 120.0;
+        @Comment("Ignited Arrow: Heat gained")
+        public double arrowHeat = 3.0;
+        @Comment("Ignited Arrow: Cooldown in seconds")
+        public int arrowCooldown = 2;
+        @Comment("Ignited Arrow Volley: Aura cost")
+        public double volleyAuraCost = 1_500.0;
+        @Comment("Ignited Arrow Volley: Flame damage per arrow")
+        public double volleyDamage = 50.0;
+        @Comment("Ignited Arrow Volley: Arrows")
+        public int volleyArrows = 8;
+        @Comment("Ignited Arrow Volley: Heat gained")
+        public double volleyHeat = 10.0;
+        @Comment("Ignited Arrow Volley: Cooldown in seconds")
+        public int volleyCooldown = 10;
+
+        @Comment("Hell Spider: Aura cost")
+        public double spiderAuraCost = 1_000.0;
+        @Comment("Hell Spider: Flame damage")
+        public double spiderDamage = 100.0;
+        @Comment("Hell Spider: Heat damage")
+        public double spiderHeatDamage = 100.0;
+        @Comment("Hell Spider: Range")
+        public double spiderRange = 7.0;
+        @Comment("Hell Spider: Width of the swipe")
+        public double spiderSize = 6.0;
+        @Comment("Hell Spider: Seconds the claw marks burn the ground")
+        public int spiderMarkSeconds = 6;
+        @Comment("Hell Spider: Heat gained")
+        public double spiderHeat = 8.0;
+        @Comment("Hell Spider: Cooldown in seconds")
+        public int spiderCooldown = 12;
+        @Comment("Hellfire Curtain: Aura cost")
+        public double curtainAuraCost = 2_500.0;
+        @Comment("Hellfire Curtain: Flame damage")
+        public double curtainDamage = 250.0;
+        @Comment("Hellfire Curtain: Range")
+        public double curtainRange = 18.0;
+        @Comment("Hellfire Curtain: Width of the blanket")
+        public double curtainSize = 8.0;
+        @Comment("Hellfire Curtain: Seconds spent pulling flames")
+        public double curtainChargeSeconds = 0.75;
+        @Comment("Hellfire Curtain: Speed in blocks per second")
+        public double curtainSpeed = 24.0;
+        @Comment("Hellfire Curtain: Heat gained")
+        public double curtainHeat = 15.0;
+        @Comment("Hellfire Curtain: Cooldown in seconds")
+        public int curtainCooldown = 20;
+
+        @Comment("Flare Circle: Aura cost")
+        public double flareAuraCost = 5_000.0;
+        @Comment("Flare Circle: Range")
+        public double flareRange = 40.0;
+        @Comment("Flare Circle: Flame damage")
+        public double flareDamage = 200.0;
+        @Comment("Flare Circle: Radius of the explosion")
+        public double flareRadius = 4.0;
+        @Comment("Flare Circle: Seconds the pillar burns before exploding")
+        public double flareSeconds = 1.5;
+        @Comment("Flare Circle: Heat gained")
+        public double flareHeat = 20.0;
+        @Comment("Flare Circle: Cooldown in seconds")
+        public int flareCooldown = 120;
+        @Comment("Hellfire Storm: Aura cost")
+        public double stormAuraCost = 5_000.0;
+        @Comment("Hellfire Storm: Flame damage per hit")
+        public double stormDamage = 150.0;
+        @Comment("Hellfire Storm: Seconds between hits on the same target")
+        public double stormHitSeconds = 0.75;
+        @Comment("Hellfire Storm: Radius of the tornado")
+        public double stormRadius = 8.0;
+        @Comment("Hellfire Storm: Height of the tornado")
+        public double stormHeight = 18.0;
+        @Comment("Hellfire Storm: Distance past the tornado that pulls targets in")
+        public double stormPullRange = 10.0;
+        @Comment("Hellfire Storm: Seconds before the tornado explodes")
+        public double stormSeconds = 4.0;
+        @Comment("Hellfire Storm: Flame damage of the explosion")
+        public double stormExplosionDamage = 150.0;
+        @Comment("Hellfire Storm: Radius of the explosion")
+        public double stormExplosionRadius = 14.0;
+        @Comment("Hellfire Storm: Heat gained")
+        public double stormHeat = 25.0;
+        @Comment("Hellfire Storm: Cooldown in seconds")
+        public int stormCooldown = 90;
+
+        @Comment("Prominence Burn: Aura cost")
+        public double prominenceAuraCost = 10_000.0;
+        @Comment("Prominence Burn: Seconds to charge")
+        public int prominenceChargeSeconds = 10;
+        @Comment("Prominence Burn: Flame damage")
+        public double prominenceDamage = 250.0;
+        @Comment("Prominence Burn: Range")
+        public double prominenceRange = 60.0;
+        @Comment("Prominence Burn: Width of the beam")
+        public double prominenceSize = 5.0;
+        @Comment("Prominence Burn: Seconds the beam lasts")
+        public double prominenceSeconds = 1.5;
+        @Comment("Prominence Burn: Seconds Infinite Regeneration is degraded to Ultraspeed Regeneration")
+        public int prominenceRegenSeconds = 30;
+        @Comment("Prominence Burn: Cooldown in seconds")
+        public int prominenceCooldown = 60;
+        @Comment("Prominence Burn Plus Ultra: Flame damage")
+        public double ultraDamage = 275.0;
+        @Comment("Prominence Burn Plus Ultra: Heat damage")
+        public double ultraHeatDamage = 275.0;
+        @Comment("Prominence Burn Plus Ultra: Radius of the circle of flames")
+        public double ultraRadius = 6.0;
+        @Comment("Prominence Burn Plus Ultra: Range of the dash")
+        public double ultraRange = 16.0;
+        @Comment("Prominence Burn Plus Ultra: Dash speed in blocks per second")
+        public double ultraSpeed = 40.0;
+        @Comment("Prominence Burn Plus Ultra: Blocks the user and target go up")
+        public double ultraHeight = 8.0;
+        @Comment("Prominence Burn Plus Ultra: % of damage taken away from the user while ascending")
+        public double ultraReduction = 0.3;
+        @Comment("Prominence Burn Plus Ultra: Cooldown in seconds if the dash misses")
+        public int ultraMissCooldown = 5;
+
+        public Hellflame() {
+        }
+    }
+
+    public static class Frost extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("Cold Boost: Cold boost added while toggled on")
+        public double coldBoost = 2.0;
+
+        @Comment("Cold Meter: Cold lost each second")
+        public double coldLoss = 5.0;
+        @Comment("Cold Meter: Seconds without using ice before cold starts dropping")
+        public int thawSeconds = 3;
+        @Comment("Cold Meter: Cold the user has to drop to before the chill wears off")
+        public double chillRecoverCold = 40.0;
+        @Comment("Cold Meter: % of movement kept while chilled")
+        public double chillMovePercent = 0.8;
+        @Comment("Cold Meter: % of attack speed kept while chilled")
+        public double chillAttackPercent = 0.8;
+        @Comment("Cold Meter: Heat taken from hellflame and blueflame users per ice hit")
+        public double heatCooling = 15.0;
+        @Comment("Cold Meter: Cold lost per heat gained from hellflame or blueflame")
+        public double flameColdReduction = 1.0;
+
+        @Comment("Chill: Seconds of chill given")
+        public int chillSeconds = 5;
+        @Comment("Chill: Level of chill given")
+        public int chillLevel = 1;
+
+        @Comment("Frost Walker: Radius of water frozen")
+        public double walkerRadius = 3.0;
+
+        @Comment("Icicle Volley: Aura cost")
+        public double volleyAuraCost = 1_500.0;
+        @Comment("Icicle Volley: Ice damage per hit")
+        public double volleyDamage = 150.0;
+        @Comment("Icicle Volley: Icicles fired")
+        public int volleyIcicles = 5;
+        @Comment("Icicle Volley: Speed in blocks per second")
+        public double volleySpeed = 40.0;
+        @Comment("Icicle Volley: Cold gained")
+        public double volleyCold = 8.0;
+        @Comment("Icicle Volley: Cooldown in seconds")
+        public int volleyCooldown = 8;
+
+        @Comment("Cryo Arm: Aura cost")
+        public double cryoAuraCost = 2_000.0;
+        @Comment("Cryo Arm: Ice damage per hit")
+        public double cryoDamage = 175.0;
+        @Comment("Cryo Arm: Spikes")
+        public int cryoSpikes = 3;
+        @Comment("Cryo Arm: Spikes with mastery")
+        public int cryoSpikesMastered = 6;
+        @Comment("Cryo Arm: Range")
+        public double cryoRange = 30.0;
+        @Comment("Cryo Arm: Cold gained")
+        public double cryoCold = 12.0;
+        @Comment("Cryo Arm: Cooldown in seconds")
+        public int cryoCooldown = 12;
+
+        @Comment("Frostline: Aura cost")
+        public double frostlineAuraCost = 2_000.0;
+        @Comment("Frostline: Ice damage per hit")
+        public double frostlineDamage = 175.0;
+        @Comment("Frostline: Range")
+        public double frostlineRange = 16.0;
+        @Comment("Frostline: Width of the spikes")
+        public double frostlineSize = 1.3;
+        @Comment("Frostline: Cold gained")
+        public double frostlineCold = 10.0;
+        @Comment("Frostline: Cooldown in seconds")
+        public int frostlineCooldown = 10;
+
+        @Comment("Freeze: Aura cost")
+        public double freezeAuraCost = 3_000.0;
+        @Comment("Freeze: Seconds the target is frozen")
+        public int freezeSeconds = 6;
+        @Comment("Freeze: Seconds the target is frozen while Frost Armor is on")
+        public int freezeArmorSeconds = 12;
+        @Comment("Freeze: Range while Frost Armor is on")
+        public double freezeArmorRange = 124.0;
+        @Comment("Freeze: Ice damage taken when the glacier is broken")
+        public double freezeDamage = 300.0;
+        @Comment("Freeze: Health of the glacier")
+        public double freezeHealth = 300.0;
+        @Comment("Freeze: Cold gained")
+        public double freezeCold = 20.0;
+        @Comment("Freeze: Cooldown in seconds")
+        public int freezeCooldown = 30;
+
+        @Comment("Impale: Aura cost")
+        public double impaleAuraCost = 2_500.0;
+        @Comment("Impale: Ice damage")
+        public double impaleDamage = 200.0;
+        @Comment("Impale: Seconds the target is frozen on the spike")
+        public int impaleSeconds = 4;
+        @Comment("Impale: Cold gained")
+        public double impaleCold = 15.0;
+        @Comment("Impale: Cooldown in seconds")
+        public int impaleCooldown = 20;
+
+        @Comment("Glacier: Aura cost")
+        public double glacierAuraCost = 6_000.0;
+        @Comment("Glacier: Ice damage")
+        public double glacierDamage = 300.0;
+        @Comment("Glacier: Range")
+        public double glacierRange = 25.0;
+        @Comment("Glacier: Range while Frost Armor is on")
+        public double glacierArmorRange = 50.0;
+        @Comment("Glacier: Width of the glacier")
+        public double glacierWidth = 12.0;
+        @Comment("Glacier: Height of the glacier")
+        public double glacierHeight = 10.0;
+        @Comment("Glacier: Speed in blocks per second")
+        public double glacierSpeed = 50.0;
+        @Comment("Glacier: Seconds the glacier lasts")
+        public double glacierSeconds = 6.0;
+        @Comment("Glacier: Cold gained")
+        public double glacierCold = 35.0;
+        @Comment("Glacier: Cooldown in seconds")
+        public int glacierCooldown = 90;
+
+        @Comment("Frost Armor: Aura cost")
+        public double armorAuraCost = 3_000.0;
+        @Comment("Frost Armor: Armor added")
+        public double armorBonus = 25.0;
+        @Comment("Frost Armor: Cold gained each second")
+        public double armorCold = 2.0;
+        @Comment("Frost Armor: % of flame damage taken away")
+        public double armorFlameReduction = 0.5;
+        @Comment("Frost Armor: Cold boost added")
+        public double armorColdBoost = 1.0;
+        @Comment("Frost Armor: Size multiplier of icicles and spikes")
+        public double armorSizeMultiplier = 1.6;
+        @Comment("Frost Armor: Cooldown in seconds after taking it off")
+        public int armorCooldown = 10;
+
+        public Frost() {
+        }
+    }
+
+    public static class IcePly extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("Ice Range: Range water and ice can be used from")
+        public double iceRange = 32.0;
+        @Comment("Ice Range: Range water and ice can be used from with mastery")
+        public double iceRangeMastered = 64.0;
+
+        @Comment("Ice Boost: Cold boost added")
+        public double coldBoost = 1.0;
+
+        @Comment("Ice Shards: Aura cost")
+        public double shardsAuraCost = 500.0;
+        @Comment("Ice Shards: Shards")
+        public int shardsCount = 2;
+        @Comment("Ice Shards: Ice damage per shard")
+        public double shardsDamage = 25.0;
+        @Comment("Ice Shards: Ice damage per shard with mastery")
+        public double shardsDamageMastered = 50.0;
+        @Comment("Ice Shards: Speed in blocks per second")
+        public double shardsSpeed = 40.0;
+        @Comment("Ice Shards: Cooldown in seconds")
+        public int shardsCooldown = 3;
+
+        @Comment("Ice Spike: Aura cost")
+        public double spikeAuraCost = 1_000.0;
+        @Comment("Ice Spike: Blocks of water or ice used")
+        public int spikeBlocks = 3;
+        @Comment("Ice Spike: Range")
+        public double spikeRange = 15.0;
+        @Comment("Ice Spike: Range with mastery")
+        public double spikeRangeMastered = 30.0;
+        @Comment("Ice Spike: Ice damage")
+        public double spikeDamage = 35.0;
+        @Comment("Ice Spike: Ice damage with mastery")
+        public double spikeDamageMastered = 70.0;
+        @Comment("Ice Spike: Cooldown in seconds")
+        public int spikeCooldown = 4;
+
+        @Comment("Ice Platform: Aura cost every second")
+        public double platformAuraCost = 100.0;
+        @Comment("Ice Platform: Flight speed multiplier")
+        public double platformSpeedMultiplier = 1.5;
+        @Comment("Ice Platform: Cooldown in seconds")
+        public int platformCooldown = 3;
+
+        @Comment("Ice Arena: Aura cost")
+        public double arenaAuraCost = 6_000.0;
+        @Comment("Ice Arena: Blocks of water or ice used")
+        public int arenaBlocks = 16;
+        @Comment("Ice Arena: Most water blocks in the arena turned into ice")
+        public int arenaWaterBlocks = 256;
+        @Comment("Ice Arena: Width of the arena")
+        public double arenaSize = 25.0;
+        @Comment("Ice Arena: Width of the arena with mastery")
+        public double arenaSizeMastered = 50.0;
+        @Comment("Ice Arena: Seconds the arena lasts")
+        public double arenaSeconds = 60.0;
+        @Comment("Ice Arena: Seconds the arena lasts with mastery")
+        public double arenaSecondsMastered = 90.0;
+        @Comment("Ice Arena: Flame damage before arena melts")
+        public double arenaHealth = 600.0;
+        @Comment("Ice Arena: % of flame damage reduced inside the arena")
+        public double arenaFlameReduction = 0.25;
+        @Comment("Ice Arena: % of damage added to moves using the arena's ice")
+        public double arenaDamageBonus = 0.25;
+        @Comment("Ice Arena: Cold gained each second by Frost users inside the arena")
+        public double arenaCold = 3.0;
+        @Comment("Ice Arena: Ice damage of the spikes")
+        public double arenaDamage = 40.0;
+        @Comment("Ice Arena: Cooldown in seconds")
+        public int arenaCooldown = 90;
+
+        @Comment("Ice Dragon: Aura cost")
+        public double dragonAuraCost = 4_000.0;
+        @Comment("Ice Dragon: Largest size in blocks")
+        public int dragonMaxSize = 64;
+        @Comment("Ice Dragon: Ice damage")
+        public double dragonDamage = 150.0;
+        @Comment("Ice Dragon: Ice damage with mastery")
+        public double dragonDamageMastered = 300.0;
+        @Comment("Ice Dragon: Range")
+        public double dragonRange = 48.0;
+        @Comment("Ice Dragon: Speed in blocks per second")
+        public double dragonSpeed = 30.0;
+        @Comment("Ice Dragon: Cooldown in seconds")
+        public int dragonCooldown = 25;
+
+        public IcePly() {
+        }
+    }
+
+    public static class FlySwatter extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("Increased Reach: Block and entity reach added")
+        public double reachBonus = 2.0;
+        @Comment("Increased Reach: Block and entity reach added with mastery")
+        public double reachBonusMastered = 3.0;
+
+        @Comment("Anti-Air: Damage multiplier against targets in the air")
+        public double antiAirMultiplier = 1.25;
+
+        @Comment("Backhand: Aura cost")
+        public double backhandAuraCost = 500.0;
+        @Comment("Backhand: Damage")
+        public double backhandDamage = 30.0;
+        @Comment("Backhand: Range")
+        public double backhandRange = 16.0;
+        @Comment("Backhand: Range with mastery")
+        public double backhandRangeMastered = 32.0;
+        @Comment("Backhand: Cooldown in seconds")
+        public int backhandCooldown = 3;
+
+        @Comment("Sweep: Aura cost")
+        public double sweepAuraCost = 1_500.0;
+        @Comment("Sweep: % of melee damage dealt")
+        public double sweepDamagePercent = 1.15;
+        @Comment("Sweep: Range")
+        public double sweepRange = 25.0;
+        @Comment("Sweep: Reach height above the user")
+        public double sweepHeight = 15.0;
+        @Comment("Sweep: Cooldown in seconds")
+        public int sweepCooldown = 10;
+
+        @Comment("Swat: Aura cost")
+        public double swatAuraCost = 1_000.0;
+        @Comment("Swat: % of melee damage dealt")
+        public double swatDamagePercent = 1.25;
+        @Comment("Swat: Range")
+        public double swatRange = 16.0;
+        @Comment("Swat: Seconds a target in the air stays grounded")
+        public int swatGroundedSeconds = 8;
+        @Comment("Swat: Cooldown in seconds")
+        public int swatCooldown = 8;
+
+        @Comment("Slam: Aura cost")
+        public double slamAuraCost = 8_000.0;
+        @Comment("Slam: % of melee damage dealt to the target")
+        public double slamDamagePercent = 1.25;
+        @Comment("Slam: % of melee damage dealt by the shockwave")
+        public double slamShockwaveDamagePercent = 0.75;
+        @Comment("Slam: Width of the slam")
+        public double slamSize = 15.0;
+        @Comment("Slam: Width of the slam with mastery")
+        public double slamSizeMastered = 30.0;
+        @Comment("Slam: Range")
+        public double slamRange = 24.0;
+        @Comment("Slam: Cooldown in seconds")
+        public int slamCooldown = 60;
+
+        public FlySwatter() {
+        }
+    }
+
+    public static class HeavyPayload extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("Payload Amplifier: Elemental boost added")
+        public double elementBoost = 1.0;
+        @Comment("Payload Amplifier: Wing boost speed multiplier")
+        public double wingMultiplier = 2.0;
+        @Comment("Payload Amplifier: Fat Absorption fat gained multiplier")
+        public double fatMultiplier = 3.0;
+        @Comment("Payload Amplifier: Jet boost multiplier")
+        public double jetMultiplier = 3.0;
+        @Comment("Payload Amplifier: Hellflame damage multiplier")
+        public double hellflameDamageMultiplier = 1.15;
+        @Comment("Payload Amplifier: Frost Glacier range and size multiplier")
+        public double glacierMultiplier = 2.0;
+        @Comment("Payload Amplifier: Springlike Limbs passive energy multiplier")
+        public double springEnergyMultiplier = 2.0;
+
+        @Comment("Physical Amp: Aura cost")
+        public double physicalAuraCost = 200.0;
+        @Comment("Physical Amp: Max level")
+        public int physicalMaxLevel = 10;
+        @Comment("Physical Amp: % of quirk damage added per level")
+        public double physicalDamage = 0.025;
+        @Comment("Physical Amp: % of quirk damage added per level with mastery")
+        public double physicalDamageMastered = 0.05;
+        @Comment("Physical Amp: Armor added per level")
+        public double physicalArmor = 1.5;
+        @Comment("Physical Amp: Armor added per level with mastery")
+        public double physicalArmorMastered = 3.0;
+
+        @Comment("Quirk Amp: Aura cost")
+        public double quirkAmpAuraCost = 1_000.0;
+        @Comment("Quirk Amp: % of damage added to the target's next quirk move")
+        public double quirkAmpDamage = 0.15;
+        @Comment("Quirk Amp: % of damage added to the target's next quirk move with mastery")
+        public double quirkAmpDamageMastered = 0.30;
+        @Comment("Quirk Amp: Range")
+        public double quirkAmpRange = 16.0;
+        @Comment("Quirk Amp: Seconds the amp waits for a quirk move")
+        public int quirkAmpSeconds = 60;
+        @Comment("Quirk Amp: Seconds the amped move keeps the bonus")
+        public int quirkAmpMoveSeconds = 5;
+        @Comment("Quirk Amp: Cooldown in seconds")
+        public int quirkAmpCooldown = 20;
+
+        public HeavyPayload() {
+        }
+    }
+
+    public static class AirCannon extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 2_500.0;
+
+        @Comment("All for One: Damage multiplier from Springlike Limbs")
+        public double springlikeDamageMultiplier = 2.0;
+        @Comment("All for One: Range multiplier from Springlike Limbs")
+        public double springlikeRangeMultiplier = 1.5;
+        @Comment("All for One: Damage multiplier from Kinetic Booster")
+        public double kineticDamageMultiplier = 2.0;
+        @Comment("All for One: Range multiplier from Kinetic Booster")
+        public double kineticRangeMultiplier = 1.5;
+        @Comment("All for One: Damage multiplier from Heavy Payload")
+        public double payloadDamageMultiplier = 2.0;
+        @Comment("All for One: Range multiplier from Heavy Payload")
+        public double payloadRangeMultiplier = 3.0;
+
+        @Comment("Burst: Aura cost")
+        public double burstAuraCost = 500.0;
+        @Comment("Burst: Wind damage")
+        public double burstDamage = 50.0;
+        @Comment("Burst: Range")
+        public double burstRange = 12.0;
+        @Comment("Burst: Knockback")
+        public double burstKnockback = 2.0;
+        @Comment("Burst: Cooldown in seconds")
+        public int burstCooldown = 4;
+
+        @Comment("Wind Blade: Aura cost")
+        public double bladeAuraCost = 800.0;
+        @Comment("Wind Blade: Wind damage")
+        public double bladeDamage = 75.0;
+        @Comment("Wind Blade: Range")
+        public double bladeRange = 30.0;
+        @Comment("Wind Blade: Speed in blocks per tick")
+        public double bladeSpeed = 2.0;
+        @Comment("Wind Blade: Size of the blade")
+        public double bladeSize = 3.0;
+        @Comment("Wind Blade: Knockback")
+        public double bladeKnockback = 1.5;
+        @Comment("Wind Blade: Cooldown in seconds")
+        public int bladeCooldown = 6;
+
+        public AirCannon() {
+        }
+    }
+
+    public static class AirWalk extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 2_500.0;
+
+        @Comment("Jump: Extra jumps in the air")
+        public int jumpCount = 1;
+        @Comment("Jump: Extra jumps in the air with mastery")
+        public int jumpCountMastered = 2;
+
+        @Comment("Rise: Aura cost per second")
+        public double riseAuraCost = 100.0;
+        @Comment("Rise: Blocks risen per second")
+        public double riseSpeed = 8.0;
+        @Comment("Rise: Cooldown in seconds")
+        public int riseCooldown = 0;
+
+        @Comment("Walk: Aura cost")
+        public double walkAuraCost = 200.0;
+        @Comment("Walk: Aura cost per second while walking on the air")
+        public double walkingAuraCost = 50.0;
+        @Comment("Walk: Cooldown in seconds")
+        public int walkCooldown = 1;
+
+        public AirWalk() {
+        }
+    }
+
+    public static class QuirkCloning extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 2_500.0;
+
+        @Comment("Samples: Chance to get a DNA sample when hitting a quirk user with a sword or knife")
+        public double sampleChance = 0.1;
+
+        @Comment("Clones: Magicule cost to make a clone")
+        public double cloneMagiculeCost = 1_000.0;
+
+        @Comment("Cloned Quirks: Aura and magicule cost multiplier")
+        public double clonedCostMultiplier = 1.5;
+        @Comment("Cloned Quirks: % of damage taken away")
+        public double clonedDamageReduction = 0.15;
+
+        @Comment("All for One: Seconds right click is held to stockpile a clone")
+        public double stockpileSeconds = 2.0;
+
+        @Comment("Implant: Seconds the implant takes, -1 uses Harvest Festival time")
+        public int implantSeconds = -1;
+        @Comment("Implant: Chance to succeed on someone with no quirks")
+        public double implantChance = 0.9;
+        @Comment("Implant: Chance taken away for each quirk the subject has")
+        public double implantChanceReduction = 0.15;
+        @Comment("Implant: Lowest chance to succeed")
+        public double implantMinChance = 0.05;
+        @Comment("Implant: Chance a failed implant turns the subject into a Nomu")
+        public double nomuChance = 1.0;
+        @Comment("Implant: Chance to succeed on a Nomu")
+        public double nomuImplantChance = 1.0;
+
+        public QuirkCloning() {
+        }
+    }
+
+    public static class Comic extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 2_500.0;
+
+        @Comment("Throat Damage: Seconds without using Comic before throat starts to recover")
+        public int throatRestSeconds = 3;
+        @Comment("Throat Damage: Strain recovered per second")
+        public double throatLoss = 10.0;
+        @Comment("Throat Damage: % of max health lost each second past 50% strain")
+        public double throatHealthPercent = 0.01;
+        @Comment("Throat Damage: % of max health lost each second past 75% strain")
+        public double throatHealthPercentHigh = 0.025;
+        @Comment("Throat Damage: % of max health lost each second at 100% strain")
+        public double throatHealthPercentFull = 0.05;
+
+        @Comment("Words: Speed in blocks per tick")
+        public double wordSpeed = 1.5;
+        @Comment("Words: Range")
+        public double wordRange = 32.0;
+
+        @Comment("Boing: Aura cost")
+        public double boingAuraCost = 200.0;
+        @Comment("Boing: % of jump strength added")
+        public double boingJumpPercent = 1.0;
+        @Comment("Boing: Seconds it lasts on someone else")
+        public int boingSeconds = 10;
+        @Comment("Boing: Range when used on someone else")
+        public double boingRange = 16.0;
+        @Comment("Boing: Throat strain added")
+        public double boingThroat = 5.0;
+        @Comment("Boing: Cooldown in seconds")
+        public int boingCooldown = 1;
+
+        @Comment("KA-BOOM!: Aura cost")
+        public double kaboomAuraCost = 1_000.0;
+        @Comment("KA-BOOM!: Explosion damage")
+        public double kaboomDamage = 80.0;
+        @Comment("KA-BOOM!: Explosion damage with mastery")
+        public double kaboomDamageMastered = 160.0;
+        @Comment("KA-BOOM!: Width of the explosion")
+        public double kaboomSize = 3.0;
+        @Comment("KA-BOOM!: Width of the explosion with mastery")
+        public double kaboomSizeMastered = 6.0;
+        @Comment("KA-BOOM!: Throat strain added")
+        public double kaboomThroat = 20.0;
+        @Comment("KA-BOOM!: Cooldown in seconds")
+        public int kaboomCooldown = 4;
+
+        @Comment("ZAP: Aura cost")
+        public double zapAuraCost = 800.0;
+        @Comment("ZAP: Lightning damage")
+        public double zapDamage = 35.0;
+        @Comment("ZAP: Lightning damage with mastery")
+        public double zapDamageMastered = 70.0;
+        @Comment("ZAP: Entities the lightning chains on to")
+        public int zapChains = 3;
+        @Comment("ZAP: Entities the lightning chains on to with mastery")
+        public int zapChainsMastered = 6;
+        @Comment("ZAP: Lightning damage during a thunderstorm")
+        public double zapStormDamage = 70.0;
+        @Comment("ZAP: Lightning damage during a thunderstorm with mastery")
+        public double zapStormDamageMastered = 140.0;
+        @Comment("ZAP: Chains during a thunderstorm")
+        public int zapStormChains = 6;
+        @Comment("ZAP: Range between chained entities")
+        public double zapChainRange = 8.0;
+        @Comment("ZAP: Throat strain added")
+        public double zapThroat = 15.0;
+        @Comment("ZAP: Cooldown in seconds")
+        public int zapCooldown = 4;
+
+        @Comment("Zzz: Aura cost")
+        public double zzzAuraCost = 600.0;
+        @Comment("Zzz: Seconds the target sleeps")
+        public int zzzSeconds = 10;
+        @Comment("Zzz: Seconds the target sleeps with mastery")
+        public int zzzSecondsMastered = 15;
+        @Comment("Zzz: Targets with at least this % of the user's EP resist it")
+        public double zzzResistPercent = 0.75;
+        @Comment("Zzz: Throat strain added")
+        public double zzzThroat = 15.0;
+        @Comment("Zzz: Cooldown in seconds")
+        public int zzzCooldown = 8;
+
+        @Comment("SMOOCH!: Aura cost")
+        public double smoochAuraCost = 1_500.0;
+        @Comment("SMOOCH!: Seconds the target stays charmed")
+        public int smoochSeconds = 30;
+        @Comment("SMOOCH!: Seconds the target stays charmed with mastery")
+        public int smoochSecondsMastered = 60;
+        @Comment("SMOOCH!: Throat strain added")
+        public double smoochThroat = 20.0;
+        @Comment("SMOOCH!: Cooldown in seconds")
+        public int smoochCooldown = 15;
+
+        public Comic() {
+        }
+    }
+
+    public static class SprayBottle extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("Liquid Storage: Most liquid held")
+        public double maxLiquid = 1_000.0;
+        @Comment("Liquid Storage: Most liquid held with mastery")
+        public double maxLiquidMastered = 2_000.0;
+        @Comment("Liquid Storage: % of water or poison damage taken that's stored")
+        public double storedDamagePercent = 1.0;
+
+        @Comment("Liquid Generation: Liquid gained per second with mastery")
+        public double generatedLiquid = 5.0;
+
+        @Comment("Liquid Proficiency: Water, poison, and corrosion boost")
+        public double proficiencyBoost = 1.0;
+
+        @Comment("Spray Mixture: % of the damage dealt again as the second liquid")
+        public double mixtureDamagePercent = 0.5;
+
+        @Comment("Stream: Aura cost")
+        public double streamAuraCost = 300.0;
+        @Comment("Stream: Damage")
+        public double streamDamage = 30.0;
+        @Comment("Stream: Damage with mastery")
+        public double streamDamageMastered = 60.0;
+        @Comment("Stream: Range")
+        public double streamRange = 24.0;
+        @Comment("Stream: Liquid used")
+        public double streamLiquid = 0.0;
+        @Comment("Stream: Cooldown in seconds")
+        public int streamCooldown = 1;
+
+        @Comment("Jet: Aura cost")
+        public double jetAuraCost = 1_000.0;
+        @Comment("Jet: % of max liquid used")
+        public double jetLiquidPercent = 0.15;
+        @Comment("Jet: Damage for each liquid used")
+        public double jetDamagePerLiquid = 2.0;
+        @Comment("Jet: Range")
+        public double jetRange = 32.0;
+        @Comment("Jet: Cooldown in seconds")
+        public int jetCooldown = 6;
+
+        @Comment("Mist: Aura cost")
+        public double mistAuraCost = 500.0;
+        @Comment("Mist: Damage")
+        public double mistDamage = 10.0;
+        @Comment("Mist: Damage with mastery")
+        public double mistDamageMastered = 20.0;
+        @Comment("Mist: Width of the mist")
+        public double mistSize = 3.0;
+        @Comment("Mist: Width of the mist with mastery")
+        public double mistSizeMastered = 6.0;
+        @Comment("Mist: Range")
+        public double mistRange = 12.0;
+        @Comment("Mist: Liquid used")
+        public double mistLiquid = 0.0;
+        @Comment("Mist: Cooldown in seconds")
+        public int mistCooldown = 3;
+
+        public SprayBottle() {
+        }
+    }
+
+    public static class Luminescence extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 5_000.0;
+
+        @Comment("Afterglow: Seconds a target keeps glowing")
+        public int afterglowSeconds = 10;
+        @Comment("Afterglow: % more damage glowing targets take from everything")
+        public double afterglowDamagePercent = 0.075;
+        @Comment("Afterglow: % more damage glowing targets take from everything with mastery")
+        public double afterglowDamagePercentMastered = 0.15;
+
+        @Comment("Glow: Light boost")
+        public double glowBoost = 1.0;
+
+        @Comment("Light Absorption: Most light held")
+        public double maxLight = 1_000.0;
+        @Comment("Light Absorption: Light gained per second in the sun")
+        public double sunLight = 5.0;
+        @Comment("Light Absorption: % of light damage taken that's absorbed as light")
+        public double lightDamagePercent = 0.5;
+        @Comment("Light Absorption: Light used per second while holding an attack")
+        public double heldLight = 5.0;
+
+        @Comment("Flash Burst: Aura cost")
+        public double flashAuraCost = 600.0;
+        @Comment("Flash Burst: Light damage")
+        public double flashDamage = 25.0;
+        @Comment("Flash Burst: Light damage with mastery")
+        public double flashDamageMastered = 50.0;
+        @Comment("Flash Burst: Radius")
+        public double flashRadius = 4.0;
+        @Comment("Flash Burst: Seconds nearby enemies are blinded")
+        public int flashBlindSeconds = 3;
+        @Comment("Flash Burst: Cooldown in seconds")
+        public int flashCooldown = 3;
+
+        @Comment("Light Lance: Aura cost")
+        public double lanceAuraCost = 1_000.0;
+        @Comment("Light Lance: Light damage")
+        public double lanceDamage = 75.0;
+        @Comment("Light Lance: Speed in blocks per tick")
+        public double lanceSpeed = 3.0;
+        @Comment("Light Lance: Range")
+        public double lanceRange = 64.0;
+        @Comment("Light Lance: Cooldown in seconds")
+        public int lanceCooldown = 4;
+
+        @Comment("Pure Light: Aura cost")
+        public double pureAuraCost = 1_500.0;
+        @Comment("Pure Light: Aura cost per second while flying")
+        public double pureFlyingAuraCost = 200.0;
+        @Comment("Pure Light: Speed in blocks per tick")
+        public double pureSpeed = 2.5;
+        @Comment("Pure Light: Explosion damage when you hit something")
+        public double pureDamage = 75.0;
+        @Comment("Pure Light: Width of the explosion")
+        public double pureSize = 3.0;
+        @Comment("Pure Light: Cooldown in seconds")
+        public int pureCooldown = 8;
+
+        public Luminescence() {
+        }
+    }
+
+    public static class Soul extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 2_500.0;
+
+        @Comment("Pino: % of the user's max HP Pino has")
+        public double pinoHealthPercent = 1.0 / 15.0;
+        @Comment("Pino: Seconds before Pino revives")
+        public int reviveSeconds = 15;
+        @Comment("Pino: Flight speed in blocks per second")
+        public double pinoSpeed = 14.0;
+        @Comment("Pino: Color test")
+        public int pinoColor = 3;
+
+        @Comment("Courier: Range Pino picks up items in")
+        public double courierRange = 16.0;
+
+        @Comment("Soul Boost: Max soul HP multiplier")
+        public double soulHealthMultiplier = 2.0;
+        @Comment("Soul Boost: Soul HP regeneration multiplier")
+        public double soulRegenMultiplier = 2.0;
+
+        @Comment("Decoy: Range")
+        public double decoyRange = 32.0;
+        @Comment("Decoy: Seconds Pino draws aggro")
+        public int decoySeconds = 20;
+        @Comment("Decoy: Range mobs are aggroed from")
+        public double decoyRadius = 32.0;
+        @Comment("Decoy: Cooldown in seconds")
+        public int decoyCooldown = 10;
+
+        @Comment("Support Mode: Range")
+        public double supportRange = 32.0;
+        @Comment("Support Mode: Boost added to every element")
+        public double supportBoost = 0.25;
+        @Comment("Support Mode: Boost added to every element with mastery")
+        public double supportBoostMastered = 0.5;
+        @Comment("Support Mode: Cooldown in seconds")
+        public int supportCooldown = 5;
+
+        @Comment("Scout Mode: Range")
+        public double scoutRange = 48.0;
+        @Comment("Scout Mode: Radius Pino finds concealed targets in")
+        public double scoutRadius = 24.0;
+        @Comment("Scout Mode: Presence concealment Pino can see through")
+        public double scoutConcealment = 2.0;
+        @Comment("Scout Mode: Presence concealment Pino can see through with mastery")
+        public double scoutConcealmentMastered = 3.0;
+        @Comment("Scout Mode: Seconds Pino scouts for")
+        public int scoutSeconds = 60;
+        @Comment("Scout Mode: Range Pino can be flown from the user")
+        public double controlRange = 96.0;
+        @Comment("Scout Mode: Cooldown in seconds")
+        public int scoutCooldown = 5;
+
+        @Comment("Recovery Mode: Range")
+        public double recoveryRange = 32.0;
+        @Comment("Recovery Mode: Seconds Pino heals for")
+        public int recoverySeconds = 20;
+        @Comment("Recovery Mode: Seconds before Pino revives if he dies")
+        public int recoveryReviveSeconds = 60;
+        @Comment("Recovery Mode: Cooldown in seconds")
+        public int recoveryCooldown = 45;
+
+        public Soul() {
+        }
+    }
+
+    public static class PlusUltra extends ManasSubConfig {
+        @Comment("Skill Mastery Points")
+        public double masteryPoints = 500.0;
+        @Comment("Aura Acquirement Cost")
+        public double auraAcquirement = 1_000.0;
+
+        @Comment("Go Beyond: % of meter gained each hit dealt")
+        public double hitGain = 0.1;
+        @Comment("Go Beyond: % of meter gained each hit taken")
+        public double hurtGain = 0.1;
+
+        @Comment("Plus Ultra: % of meter needed to activate")
+        public double activationMeter = 10.0;
+        @Comment("Plus Ultra: % of meter drained each second")
+        public double drainPerSecond = 1.0;
+        @Comment("Plus Ultra: % of max HP healed at 10% - 100% meter")
+        public List<Double> healPercents = List.of(0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0);
+        @Comment("Plus Ultra: % of max soul HP healed at 10% - 100% meter")
+        public List<Double> soulHealPercents = List.of(0.0, 0.0, 0.1, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0);
+        @Comment("Plus Ultra: % of damage added to quirk attacks at 10% - 100% meter")
+        public List<Double> damagePercents = List.of(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0);
+        @Comment("Plus Ultra: % of max HP given as barrier points at 10% - 100% meter")
+        public List<Double> barrierPercents = List.of(0.0, 0.0, 0.0, 0.0, 0.5, 0.6, 0.7, 0.8, 0.9, 2.0);
+
+        public PlusUltra() {
         }
     }
 }
