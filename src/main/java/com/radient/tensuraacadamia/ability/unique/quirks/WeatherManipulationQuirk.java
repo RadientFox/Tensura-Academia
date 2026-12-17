@@ -5,6 +5,7 @@ import com.radient.tensuraacadamia.config.skills.QuirkSkillsConfig;
 import com.radient.tensuraacadamia.entity.StormBoltEntity;
 import com.radient.tensuraacadamia.entity.TornadoEntity;
 import com.radient.tensuraacadamia.util.DamageReduction;
+import com.radient.tensuraacadamia.util.HitRules;
 import io.github.manasmods.manascore.config.ConfigRegistry;
 import io.github.manasmods.manascore.network.api.util.Changeable;
 import io.github.manasmods.manascore.skill.api.ManasSkill;
@@ -54,6 +55,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -80,6 +82,8 @@ public class WeatherManipulationQuirk extends Skill {
     private static final ResourceLocation WEATHER_DEGRADATION = ResourceLocation.fromNamespaceAndPath("tracadamia", "weather_manipulation_degradation");
     private static final ResourceLocation WEATHER_RESISTANCE = ResourceLocation.fromNamespaceAndPath("tracadamia", "weather_manipulation_resistance");
 
+
+
     private static final List<Holder<Attribute>> BOOSTS = List.of(TensuraAttributes.WATER_BOOST, TensuraAttributes.WIND_BOOST, TensuraAttributes.LIGHTNING_BOOST);
     private static final List<Holder<Attribute>> DEGRADATIONS = List.of(TensuraAttributes.LIGHTNING_RESIST_DEGRADATION, TensuraAttributes.WIND_RESIST_DEGRADATION);
     private static final List<Holder<Attribute>> RESISTANCES = List.of(TensuraAttributes.WATER_RESISTANCE, TensuraAttributes.WIND_RESISTANCE);
@@ -90,6 +94,10 @@ public class WeatherManipulationQuirk extends Skill {
     private record PendingBolt(ManasSkillInstance instance, LivingEntity owner, LivingEntity target, float damage, long strikeTime) {}
 
     private record Barrage(ManasSkillInstance instance, LivingEntity owner, LivingEntity target, float damage, long startTime, long endTime) {}
+
+    public @Nullable ResourceLocation getSkillIcon() {
+        return ResourceLocation.fromNamespaceAndPath("tracadamia", "textures/skill/unique/weathermanipulation.png");
+    }
 
     public WeatherManipulationQuirk() {
         super(Skill.SkillType.UNIQUE);
@@ -308,7 +316,7 @@ public class WeatherManipulationQuirk extends Skill {
         double radius = instance.isMastered(entity) ? CONFIG.stormRadiusMastered : CONFIG.stormRadius;
         float damage = (float) (instance.isMastered(entity) ? CONFIG.stormDamageMastered : CONFIG.stormDamage);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(radius),
-                target -> target != entity && target.isAlive() && !entity.isAlliedTo(target) && target.distanceTo(entity) <= radius);
+                target -> target != entity && target.isAlive() && HitRules.canHit(entity, target) && target.distanceTo(entity) <= radius);
 
         if (targets.isEmpty()) {
             fail(entity, "tensura.targeting.not_targeted");
@@ -415,7 +423,7 @@ public class WeatherManipulationQuirk extends Skill {
 
         float damage = (float) (instance.isMastered(entity) ? CONFIG.chargeStrikeDamageMastered : CONFIG.chargeStrikeDamage);
         AABB area = new AABB(pos.x - STORM_BOLT_REACH, pos.y - STORM_BOLT_REACH, pos.z - STORM_BOLT_REACH, pos.x + STORM_BOLT_REACH, pos.y + 6.0D + STORM_BOLT_REACH, pos.z + STORM_BOLT_REACH);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, target -> target != entity && target.isAlive() && !entity.isAlliedTo(target))) {
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, target -> target != entity && target.isAlive() && HitRules.canHit(entity, target))) {
             target.invulnerableTime = 0;
             target.hurt(((Skill) instance.getSkill()).createSource(instance, entity, TensuraDamageTypes.LIGHTNING_ELEMENTAL, BOLT_CHARGE), damage);
         }

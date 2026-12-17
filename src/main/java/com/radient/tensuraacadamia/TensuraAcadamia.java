@@ -1,5 +1,6 @@
 package com.radient.tensuraacadamia;
 
+import com.radient.tensuraacadamia.config.AcadamiaConfigs;
 import com.radient.tensuraacadamia.quirks.acid.AcidEntities;
 import com.radient.tensuraacadamia.quirks.arbor.ArborEntities;
 import com.radient.tensuraacadamia.quirks.barrier.BarrierEntities;
@@ -8,13 +9,6 @@ import com.radient.tensuraacadamia.quirks.leafipulation.LeafEntities;
 import com.radient.tensuraacadamia.quirks.overhaul.OverhaulEarth;
 import com.radient.tensuraacadamia.quirks.pop_off.PopOffEntities;
 import com.radient.tensuraacadamia.quirks.queen_beam.QueenBeamEntities;
-import com.radient.tensuraacadamia.regestry.MHAEffects;
-import com.radient.tensuraacadamia.regestry.MHAParticles;
-import com.radient.tensuraacadamia.regestry.MHASounds;
-import com.radient.tensuraacadamia.regestry.OFAEntitys;
-import com.radient.tensuraacadamia.regestry.QuirkVisualItems;
-
-import com.radient.tensuraacadamia.config.AcadamiaConfigs;
 import com.radient.tensuraacadamia.regestry.*;
 import com.radient.tensuraacadamia.quirks.pop_off.PopOffQuirk;
 import com.radient.tensuraacadamia.quirks.double_quirk.DoubleMenus;
@@ -33,6 +27,10 @@ import com.radient.tensuraacadamia.quirks.engine.EngineQuirk;
 import com.radient.tensuraacadamia.quirks.elasticity.ElasticityBouncePayload;
 import com.radient.tensuraacadamia.quirks.accelerator_rings.AcceleratorRingsFlightPayload;
 import com.radient.tensuraacadamia.quirks.permeation.PermeationPhasePayload;
+import com.radient.tensuraacadamia.network.RewindFxPayload;
+import com.radient.tensuraacadamia.network.SlideAndGlideBurstPayload;
+import com.radient.tensuraacadamia.network.SlideAndGlideMotionPayload;
+import com.radient.tensuraacadamia.network.SlideAndGlideStatePayload;
 import com.radient.tensuraacadamia.ability.ultimate.ofa.GearshiftTrailPayload;
 import org.slf4j.Logger;
 
@@ -75,7 +73,7 @@ public class TensuraAcadamia {
         NeoForge.EVENT_BUS.register(com.radient.tensuraacadamia.quirks.teleportation.TeleportationQuirk.class);
         NeoForge.EVENT_BUS.register(com.radient.tensuraacadamia.quirks.leafipulation.LeafipulationQuirk.class);
         NeoForge.EVENT_BUS.register(com.radient.tensuraacadamia.quirks.warp_gate.WarpGateQuirk.class);
-        com.radient.tensuraacadamia.quirks.warp_gate.WarpGateQuirk.registerSkillEvents();
+
         NeoForge.EVENT_BUS.register(ElectrificationQuirk.class);
         NeoForge.EVENT_BUS.register(SmokescreenQuirk.class);
         NeoForge.EVENT_BUS.register(ExplosionQuirk.class);
@@ -114,10 +112,17 @@ public class TensuraAcadamia {
         com.radient.tensuraacadamia.quirks.dark_shadow.DarkShadowEntities.register(modEventBus);
         com.radient.tensuraacadamia.quirks.alchemy.AlchemyEntities.register(modEventBus);
         com.radient.tensuraacadamia.quirks.cloud.CloudEntities.register(modEventBus);
+
         com.radient.tensuraacadamia.regestry.GreyTornadoEntities.register(modEventBus);
+        SlideAndGlideEntities.register(modEventBus);
+        FierceWingsEntities.register(modEventBus);
+        FierceWingsItems.register(modEventBus);
+        DecayCrumbleEntities.register(modEventBus);
+        SpiderRegistry.register(modEventBus);
         com.radient.tensuraacadamia.quirks.wooden_swords.WoodenSwordsQuirk.registerSkillEvents();
         OFAEntitys.ENTITY_TYPES.register(modEventBus);
         AcadamiaConfigs.init();
+        com.radient.tensuraacadamia.ability.unique.quirks.SpideySmartsSkill.registerSkillEvents();
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -154,6 +159,22 @@ public class TensuraAcadamia {
         event.registrar("1").playToClient(com.radient.tensuraacadamia.quirks.warp_gate.WarpGateOpenPayload.TYPE,
                 com.radient.tensuraacadamia.quirks.warp_gate.WarpGateOpenPayload.STREAM_CODEC,
                 com.radient.tensuraacadamia.quirks.warp_gate.WarpGateOpenPayload::handle);
+        event.registrar("1").playToClient(SlideAndGlideStatePayload.TYPE,
+                SlideAndGlideStatePayload.STREAM_CODEC, SlideAndGlideStatePayload::handle);
+        event.registrar("1").playToClient(SlideAndGlideBurstPayload.TYPE,
+                SlideAndGlideBurstPayload.STREAM_CODEC, SlideAndGlideBurstPayload::handle);
+        event.registrar("1").playBidirectional(SlideAndGlideMotionPayload.TYPE,
+                SlideAndGlideMotionPayload.STREAM_CODEC, SlideAndGlideMotionPayload::handle);
+        event.registrar("1").playToClient(RewindFxPayload.TYPE,
+                RewindFxPayload.STREAM_CODEC, RewindFxPayload::handle);
+        event.registrar("1").playToClient(com.radient.tensuraacadamia.network.WaldoStrikePayload.TYPE,
+                com.radient.tensuraacadamia.network.WaldoStrikePayload.STREAM_CODEC, com.radient.tensuraacadamia.network.WaldoStrikePayload::handle);
+        event.registrar("1").playToClient(com.radient.tensuraacadamia.network.QuirkAnimPayload.TYPE,
+                com.radient.tensuraacadamia.network.QuirkAnimPayload.STREAM_CODEC, com.radient.tensuraacadamia.network.QuirkAnimPayload::handle);
+        event.registrar("1").playBidirectional(com.radient.tensuraacadamia.network.SpiderSwingPayload.TYPE,
+                com.radient.tensuraacadamia.network.SpiderSwingPayload.STREAM_CODEC, com.radient.tensuraacadamia.network.SpiderSwingPayload::handle);
+        event.registrar("1").playBidirectional(com.radient.tensuraacadamia.network.SpiderCeilingPayload.TYPE,
+                com.radient.tensuraacadamia.network.SpiderCeilingPayload.STREAM_CODEC, com.radient.tensuraacadamia.network.SpiderCeilingPayload::handle);
     }
 
     @SubscribeEvent

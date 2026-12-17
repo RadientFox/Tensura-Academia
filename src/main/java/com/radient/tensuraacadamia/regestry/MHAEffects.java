@@ -73,6 +73,7 @@ public class MHAEffects {
     public static final DeferredHolder<MobEffect, MobEffect> DECAYEFFECT;
     public static final DeferredHolder<MobEffect, MobEffect> BEAST_FORM;
     public static final DeferredHolder<MobEffect, MobEffect> BIG_HAND;
+    public static final DeferredHolder<MobEffect, MobEffect> WEBBED;
 
 
     public MHAEffects() {
@@ -117,6 +118,7 @@ public class MHAEffects {
         DECAYEFFECT = MOB_EFFECTS.register("decay", DecayEffect::new);
         BEAST_FORM = MOB_EFFECTS.register("beast_form", QuirkBeastEffect::new);
         BIG_HAND = MOB_EFFECTS.register("big_hand", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xBB835D) {});
+        WEBBED = MOB_EFFECTS.register("webbed", WebbedEffect::new);
     }
 
 }

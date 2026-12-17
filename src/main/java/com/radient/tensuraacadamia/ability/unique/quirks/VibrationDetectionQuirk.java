@@ -95,7 +95,6 @@ public class VibrationDetectionQuirk extends Skill {
     private static final Map<UUID, Map<Integer, Long>> MARKS = new HashMap<>();
     private static final Map<Integer, Long> CLIENT_MARKS = new HashMap<>();
 
-    // Seen on the client, used by VibrationDetectionClient
     private static final Map<Integer, Long> CLIENT_MOVING = new HashMap<>();
     private static final List<ClientRipple> CLIENT_RIPPLES = new ArrayList<>();
     private static double clientRange;
@@ -121,6 +120,10 @@ public class VibrationDetectionQuirk extends Skill {
 
     public VibrationDetectionQuirk() {
         super(Skill.SkillType.UNIQUE);
+    }
+
+    public @Nullable ResourceLocation getSkillIcon() {
+        return ResourceLocation.fromNamespaceAndPath("tracadamia", "textures/skill/unique/vibration_detection.png");
     }
 
     @Override

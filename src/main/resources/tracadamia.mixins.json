@@ -6,8 +6,6 @@
   "mixins": [
     "ReincarnationSkillPoolMixin",
     "SuperRegenerationEffectMixin",
-    "InventoryMenuMixin",
-    "ServerGamePacketListenerMixin",
     "ServerGamePacketListenerAccessor",
     "VibrationTargetingMixin",
     "BlockDropsMixin",
@@ -36,13 +34,27 @@
     "VinesSkillGateMixin",
     "DarkShadowMovementMixin",
     "LivingEntityFloatMixin",
-    "EntityPushMixin"
-
+    "EntityPushMixin",
+    "RaceFamiliesMixin",
+    "LivingEntityWingFlightMixin",
+    "RacialProgressionMixin",
+    "HeldPassengerMixin",
+    "EnergyCostMixin",
+    "BarrierEffectMixin",
+    "SkillSealMixin",
+    "FoodDataMixin",
+    "WaterWalkMixin",
+    "GroundFrictionMixin",
+    "GroundBounceMixin",
+    "FallingBlockMixin",
+    "RegenerationCostMixin",
+    "FlameDisplayMixin",
+    "AirWalkCollisionMixin",
+    "AirWalkEdgeMixin"
   ],
   "client": [
     "SkillCreationScreenMixin",
     "SmokescreenPresenceSenseMixin",
-    "CreativeInventoryMixin",
     "client.ElasticityJumpKeyMixin",
     "client.AcceleratorRingsFlightMixin",
     "client.PermeationPhaseMovementMixin",
@@ -54,8 +66,14 @@
     "client.OverhaulArmorKneesMixin",
     "client.EngineKickMixin",
     "client.WoodenSwordsFirstPersonMixin",
-    "client.MinecraftMarkGlowMixin"
-
+    "client.MinecraftMarkGlowMixin",
+    "client.WingFlightRendererMixin",
+    "client.GeoArmorRendererMixin",
+    "client.BossHealthOverlayAccessor",
+    "client.FlameOverlayMixin",
+    "client.FlameCoatMixin",
+    "client.AuraCoatMixin",
+    "client.GlowLightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

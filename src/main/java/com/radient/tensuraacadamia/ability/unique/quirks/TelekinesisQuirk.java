@@ -4,6 +4,7 @@ import com.radient.tensuraacadamia.TensuraAcadamia;
 import com.radient.tensuraacadamia.config.skills.QuirkSkillsConfig;
 import com.radient.tensuraacadamia.entity.TelekinesisBlockEntity;
 import com.radient.tensuraacadamia.util.GroundBlocks;
+import com.radient.tensuraacadamia.util.HitRules;
 import io.github.manasmods.manascore.config.ConfigRegistry;
 import io.github.manasmods.manascore.skill.api.ManasSkillInstance;
 import io.github.manasmods.tensura.ability.skill.Skill;
@@ -18,6 +19,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -149,6 +151,10 @@ public class TelekinesisQuirk extends Skill {
                 this.lastPositions.add(lifted.block().position());
             }
         }
+    }
+
+    public @Nullable ResourceLocation getSkillIcon() {
+        return ResourceLocation.fromNamespaceAndPath("tracadamia", "textures/skill/unique/telekinesis.png");
     }
 
     public TelekinesisQuirk() {
@@ -648,7 +654,7 @@ public class TelekinesisQuirk extends Skill {
 
     private static @Nullable LivingEntity findHit(ServerLevel level, ThrownBlocks thrown, TelekinesisBlockEntity block, Vec3 from, Vec3 to) {
         AABB sweep = block.getBoundingBox().move(from.subtract(to)).expandTowards(to.subtract(from)).inflate(0.3D);
-        return level.getEntitiesOfClass(LivingEntity.class, sweep, target -> target != thrown.owner && target.isAlive() && !target.isSpectator())
+        return level.getEntitiesOfClass(LivingEntity.class, sweep, target -> target != thrown.owner && target.isAlive() && !target.isSpectator() && HitRules.canHit(thrown.owner, target))
                 .stream()
                 .min(Comparator.comparingDouble(target -> target.distanceToSqr(from)))
                 .orElse(null);

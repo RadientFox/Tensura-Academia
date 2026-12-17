@@ -6,6 +6,7 @@ import com.radient.tensuraacadamia.mixin.ServerGamePacketListenerAccessor;
 import com.radient.tensuraacadamia.regestry.skills.QuirkSkills;
 import com.radient.tensuraacadamia.util.AdditiveBoost;
 import com.radient.tensuraacadamia.util.GroundBlocks;
+import com.radient.tensuraacadamia.util.HitRules;
 import io.github.manasmods.manascore.config.ConfigRegistry;
 import io.github.manasmods.manascore.skill.api.ManasSkillInstance;
 import io.github.manasmods.manascore.skill.api.SkillAPI;
@@ -120,7 +121,6 @@ public class JetQuirk extends Skill {
         }
     }
 
-    // A push like tail leap, followed until it runs out or hits something
     private static final class Boost {
         private final ManasSkillInstance instance;
         private final LivingEntity owner;
@@ -206,7 +206,8 @@ public class JetQuirk extends Skill {
         return MultiArms.getSwingTime(instance, KICK_TAG);
     }
 
-    // Speed in blocks per second the user is propelled at, 0 when not using jet
+    // Speed in blocks per second
+    // 0 when not using jet
     public static double getJetSpeed(LivingEntity entity) {
         Flight flight = FLIGHTS.stream().filter(current -> current.owner == entity).findFirst().orElse(null);
         if (flight != null) {
@@ -221,7 +222,6 @@ public class JetQuirk extends Skill {
         return clientSlowFall != null ? clientSlowFall : SlowFallPayload.fromConfig(false);
     }
 
-    // true once after each jet boost, which gives slow fall its full time back
     public static boolean consumeSlowFallRefresh() {
         boolean refreshed = clientSlowFallRefreshed;
         clientSlowFallRefreshed = false;
@@ -316,7 +316,6 @@ public class JetQuirk extends Skill {
         }
     }
 
-    // Slow Fall, the client slows itself while jump is held and tells the server, which stops the fall damage
     private static void slowFall(ServerPlayer player) {
         double fall = LAST_Y.getOrDefault(player.getUUID(), player.getY()) - player.getY();
         LAST_Y.put(player.getUUID(), player.getY());
@@ -369,13 +368,12 @@ public class JetQuirk extends Skill {
             tag.remove(USED_TAG);
         }
 
-        // Pushed like tail leap so the user can still steer and land anywhere
         boolean mastered = instance.isMastered(entity);
         double distance = mastered ? CONFIG.boostDistanceMastered : CONFIG.boostDistance;
         Vec3 aim = entity.getLookAngle().add(0.0D, CONFIG.boostLift, 0.0D).normalize();
         double speed = MultiArms.getLaunchVelocity(new Vec3(aim.x, Math.max(aim.y, CONFIG.boostLift), aim.z), distance).length();
         speed = Math.min(CONFIG.maxBoostSpeed / 20.0D, speed + tag.getInt(CHAIN_TAG) * (mastered ? CONFIG.chainSpeedMastered : CONFIG.chainSpeed) / 20.0D);
-        Vec3 velocity = aim.scale(speed);
+        Vec3 velocity = aim.scale(speed * getSpeedMultiplier(entity));
 
         List.copyOf(FLIGHTS).stream().filter(flight -> flight.owner == entity).forEach(flight -> land(flight, false));
         FLIGHTS.removeIf(flight -> flight.owner == entity);
@@ -383,7 +381,7 @@ public class JetQuirk extends Skill {
         BOOSTS.add(new Boost(instance, entity, level.getGameTime(), velocity));
         launch(entity, velocity);
 
-        // Out of uses goes on cooldown
+        // Out of uses so it goes on cooldown
         int used = tag.getInt(USED_TAG) + 1;
         if (used >= CONFIG.boostCharges) {
             used = 0;
@@ -400,7 +398,11 @@ public class JetQuirk extends Skill {
         instance.addMasteryPoint(entity);
     }
 
-    // Players move themselves, so they're sent the push
+    // Multiplier quirk makes jet faster
+    private static double getSpeedMultiplier(LivingEntity entity) {
+        return MultiplierQuirk.getOutput(entity) * HeavyPayloadQuirk.getJetMultiplier(entity);
+    }
+
     private static void launch(LivingEntity entity, Vec3 velocity) {
         entity.setDeltaMovement(velocity);
         entity.resetFallDistance();
@@ -412,7 +414,6 @@ public class JetQuirk extends Skill {
         }
     }
 
-    // true once the boost is over
     private static boolean tickBoost(Boost boost) {
         LivingEntity owner = boost.owner;
         if (!owner.isAlive() || owner.isRemoved() || !(owner.level() instanceof ServerLevel level)) {
@@ -461,7 +462,6 @@ public class JetQuirk extends Skill {
         return false;
     }
 
-    // Walls and ceilings in the way, as the direction pointing out of them, the floor never counts
     private static Vec3 getWall(ServerLevel level, LivingEntity owner, Vec3 direction, Vec3 motion) {
         AABB box = owner.getBoundingBox();
         double x = Math.abs(direction.x) > SURFACE_AXIS && !level.noCollision(owner, box.move(Math.signum(direction.x) * SURFACE_PROBE, 0.0D, 0.0D)) ? -Math.signum(direction.x) : 0.0D;
@@ -470,12 +470,12 @@ public class JetQuirk extends Skill {
         return new Vec3(x, y, z);
     }
 
-    // Boosting off a wall builds up speed and gives every boost back
+    // Boosting off a wall builds up speed and gives boost back
     private static void pushOff(ServerLevel level, Boost boost, Vec3 normal) {
         LivingEntity owner = boost.owner;
         Vec3 heading = boost.motion.lengthSqr() > 1.0E-4D ? boost.motion.normalize() : boost.direction;
         Vec3 bounce = new Vec3(normal.x != 0.0D ? -heading.x : heading.x, normal.y != 0.0D ? -heading.y : heading.y, normal.z != 0.0D ? -heading.z : heading.z);
-        launch(owner, bounce.add(normal.scale(0.5D)).normalize().scale(CONFIG.pushOffSpeed / 20.0D));
+        launch(owner, bounce.add(normal.scale(0.5D)).normalize().scale(CONFIG.pushOffSpeed / 20.0D * getSpeedMultiplier(owner)));
 
         ManasSkillInstance instance = boost.instance;
         CompoundTag tag = instance.getOrCreateTag();
@@ -504,7 +504,7 @@ public class JetQuirk extends Skill {
             return;
         }
 
-        Flight flight = new Flight(instance, entity, Kind.KICK, level.getGameTime(), RUSH_TICKS, toward(entity, target), CONFIG.rushSpeed / 20.0D);
+        Flight flight = new Flight(instance, entity, Kind.KICK, level.getGameTime(), RUSH_TICKS, toward(entity, target), CONFIG.rushSpeed / 20.0D * getSpeedMultiplier(entity));
         flight.target = target;
         fly(flight);
         playSound(level, entity, SoundEvents.BREEZE_SHOOT, 1.0F, 1.1F);
@@ -544,8 +544,8 @@ public class JetQuirk extends Skill {
             return;
         }
 
-        if (!MultiArms.canGrab(target)) {
-            fail(entity, Component.translatable("tracadamia.skill.arms.boss"));
+        if (!MultiArms.canGrab(entity, target)) {
+            fail(entity, Component.translatable(MultiArms.getGrabFail(target)));
             return;
         }
 
@@ -561,7 +561,7 @@ public class JetQuirk extends Skill {
         target.stopRiding();
         instance.getOrCreateTag().putUUID(PUSH_TAG, target.getUUID());
         instance.markDirty();
-        Flight flight = new Flight(instance, entity, Kind.PUSH, level.getGameTime(), CONFIG.pushSeconds * 20, getPushDirection(entity), CONFIG.pushSpeed / 20.0D);
+        Flight flight = new Flight(instance, entity, Kind.PUSH, level.getGameTime(), CONFIG.pushSeconds * 20, getPushDirection(entity), CONFIG.pushSpeed / 20.0D * getSpeedMultiplier(entity));
         flight.target = target;
         fly(flight);
         MultiArms.holdAt(entity, target, getPushOffset(entity, target), MultiArms.HOLD_BODY, true);
@@ -569,12 +569,10 @@ public class JetQuirk extends Skill {
         instance.addMasteryPoint(entity);
     }
 
-    // Out in front at the user's feet so it never starts in the floor
     private static Vec3 getPushOffset(LivingEntity owner, LivingEntity target) {
         return new Vec3(0.0D, 0.0D, owner.getBbWidth() * 0.5D + target.getBbWidth() * 0.5D + 0.3D);
     }
 
-    // Where the user looks, kept off the floor while on the ground
     private static Vec3 getPushDirection(LivingEntity owner) {
         Vec3 look = owner.getLookAngle();
         if (look.y >= 0.0D || owner.level().noCollision(owner, owner.getBoundingBox().move(0.0D, -SURFACE_PROBE, 0.0D))) {
@@ -585,7 +583,6 @@ public class JetQuirk extends Skill {
         return flat.lengthSqr() < 1.0E-4D ? Vec3.directionFromRotation(0.0F, owner.getYRot()) : flat.normalize();
     }
 
-    // true once the push crashes into something it can't break
     private static boolean plow(ServerLevel level, Flight flight, LivingEntity target, long age) {
         LivingEntity owner = flight.owner;
         Vec3 step = flight.direction.scale(flight.speed);
@@ -666,7 +663,8 @@ public class JetQuirk extends Skill {
 
         COUNTERS.remove(entity);
         ManasSkillInstance instance = jet.get();
-        Flight flight = new Flight(instance, entity, Kind.RISE, level.getGameTime(), Mth.ceil(CONFIG.counterHeight / RISE_SPEED), new Vec3(0.0D, 1.0D, 0.0D), RISE_SPEED);
+        double rise = RISE_SPEED * getSpeedMultiplier(entity);
+        Flight flight = new Flight(instance, entity, Kind.RISE, level.getGameTime(), Mth.ceil(CONFIG.counterHeight / rise), new Vec3(0.0D, 1.0D, 0.0D), rise);
         flight.target = attacker;
         fly(flight);
         level.sendParticles(ParticleTypes.CLOUD, entity.getX(), entity.getY(), entity.getZ(), 16, 0.4D, 0.1D, 0.4D, 0.1D);
@@ -704,7 +702,7 @@ public class JetQuirk extends Skill {
 
         Vec3 forward = Vec3.directionFromRotation(0.0F, entity.getYRot());
         Vec3 right = new Vec3(-forward.z, 0.0D, forward.x);
-        double speed = CONFIG.dodgeSpeed / 20.0D;
+        double speed = CONFIG.dodgeSpeed / 20.0D * getSpeedMultiplier(entity);
         double distance = instance.isMastered(entity) ? CONFIG.dodgeDistanceMastered : CONFIG.dodgeDistance;
         fly(new Flight(instance, entity, Kind.DODGE, level.getGameTime(), Mth.ceil(distance / speed), entity.isShiftKeyDown() ? right : right.reverse(), speed));
         level.sendParticles(ParticleTypes.CLOUD, entity.getX(), entity.getY() + 0.1D, entity.getZ(), 8, 0.2D, 0.05D, 0.2D, 0.05D);
@@ -736,7 +734,6 @@ public class JetQuirk extends Skill {
         return owner.getBoundingBox().inflate(KICK_REACH).intersects(target.getBoundingBox());
     }
 
-    // Blocked sides, as the direction pointing out of whatever was hit
     private static Vec3 getSurface(ServerLevel level, Flight flight) {
         LivingEntity owner = flight.owner;
         AABB box = owner.getBoundingBox();
@@ -749,7 +746,7 @@ public class JetQuirk extends Skill {
 
     private static @Nullable LivingEntity findCrash(ServerLevel level, LivingEntity owner, Vec3 motion, @Nullable LivingEntity held) {
         AABB sweep = owner.getBoundingBox().inflate(0.2D).expandTowards(motion);
-        return level.getEntitiesOfClass(LivingEntity.class, sweep, target -> target != owner && target != held && target.isAlive() && !target.isSpectator() && !MultiArms.isHoldPair(owner, target))
+        return level.getEntitiesOfClass(LivingEntity.class, sweep, target -> target != owner && target != held && target.isAlive() && !target.isSpectator() && !MultiArms.isHoldPair(owner, target) && HitRules.canHit(owner, target))
                 .stream().min(Comparator.comparingDouble(target -> target.distanceToSqr(owner))).orElse(null);
     }
 
@@ -798,7 +795,6 @@ public class JetQuirk extends Skill {
                     return true;
                 }
 
-                // Slows down so the user doesn't fly past the target
                 speed = Math.min(speed, Math.max(0.05D, getGap(owner, target)));
             }
             case PUSH -> {
@@ -824,7 +820,7 @@ public class JetQuirk extends Skill {
                 if (age >= flight.ticks || ceiling) {
                     flight.kind = Kind.DIVE;
                     flight.start = level.getGameTime();
-                    flight.speed = CONFIG.rushSpeed * 1.5D / 20.0D;
+                    flight.speed = CONFIG.rushSpeed * 1.5D / 20.0D * getSpeedMultiplier(owner);
                     if (target != null) {
                         flight.direction = toward(owner, target);
                     }
@@ -840,11 +836,11 @@ public class JetQuirk extends Skill {
         return false;
     }
 
-    // Bounces up and away from whatever the dodge ran into
+    // Bounces away from whatever you hit
     private static void dodgeBounce(ServerLevel level, Flight flight, Vec3 normal) {
         LivingEntity owner = flight.owner;
         Vec3 away = new Vec3(normal.x, 0.0D, normal.z).normalize();
-        launch(owner, away.scale(CONFIG.dodgeBounceSpeed / 20.0D).add(0.0D, CONFIG.dodgeBounceUp / 20.0D, 0.0D));
+        launch(owner, away.scale(CONFIG.dodgeBounceSpeed / 20.0D * getSpeedMultiplier(owner)).add(0.0D, CONFIG.dodgeBounceUp / 20.0D, 0.0D));
         Vec3 spot = owner.position().add(0.0D, owner.getBbHeight() * 0.5D, 0.0D).subtract(away.scale(owner.getBbWidth() * 0.5D));
         level.sendParticles(ParticleTypes.CLOUD, spot.x, spot.y, spot.z, 10, 0.2D, 0.3D, 0.2D, 0.05D);
         playSound(level, owner, SoundEvents.WIND_CHARGE_BURST.value(), 0.5F, 1.6F);
@@ -892,7 +888,7 @@ public class JetQuirk extends Skill {
     private static void shockwave(ServerLevel level, LivingEntity owner, LivingEntity target, double radius) {
         Vec3 point = target.getBoundingBox().getCenter();
         for (LivingEntity other : level.getEntitiesOfClass(LivingEntity.class, new AABB(point, point).inflate(radius),
-                other -> other != owner && other != target && other.isAlive() && !other.isSpectator() && other.distanceToSqr(point) <= radius * radius)) {
+                other -> other != owner && other != target && other.isAlive() && !other.isSpectator() && HitRules.canHit(owner, other) && other.distanceToSqr(point) <= radius * radius)) {
             Vec3 away = other.position().subtract(point);
             other.knockback(0.8D, -away.x, -away.z);
             other.hurtMarked = true;
