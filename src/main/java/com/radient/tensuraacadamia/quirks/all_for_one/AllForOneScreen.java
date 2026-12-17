@@ -103,7 +103,7 @@ public final class AllForOneScreen extends SkillCreationScreen {
                 boolean uncombine = selected == QuirkSkills.PERIL_DIFFUSION.get() || selected == QuirkSkills.WARP_GATE.get();
                 String text = uncombine ? "Uncombine: restore both quirks and 50,000 max magicules"
                         : selected == QuirkSkills.CLOUD.get() ? "Combine Cloud and Teleportation: reserve 50,000 max magicules"
-                        : "Combine with Permeation: reserve 50,000 max magicules";
+                        : "Permeation + Danger Sense → Peril Diffusion (reserve 50,000 max magicules)";
                 graphics.renderTooltip(font, Component.literal(text), mouseX, mouseY);
                 return;
             }

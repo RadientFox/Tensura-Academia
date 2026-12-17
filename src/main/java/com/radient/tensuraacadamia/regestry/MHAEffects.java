@@ -9,6 +9,7 @@ import com.radient.tensuraacadamia.quirks.acid.AcidEffect;
 import com.radient.tensuraacadamia.quirks.assault_dust.CompressedDustEffect;
 import com.radient.tensuraacadamia.quirks.assault_dust.DustyEffect;
 import com.radient.tensuraacadamia.quirks.bat.BatlikeEffect;
+import com.radient.tensuraacadamia.quirks.beast.QuirkBeastEffect;
 import com.radient.tensuraacadamia.quirks.bloodcurdle.BleedingEffect;
 import com.radient.tensuraacadamia.quirks.bloodcurdle.BloodParalysisEffect;
 import com.radient.tensuraacadamia.quirks.bloodcurdle.CoalgulationEffect;
@@ -28,6 +29,7 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -69,6 +71,8 @@ public class MHAEffects {
     public static final DeferredHolder<MobEffect, MobEffect> BATLIKE;
     public static final DeferredHolder<MobEffect, MobEffect> BAT_REST;
     public static final DeferredHolder<MobEffect, MobEffect> DECAYEFFECT;
+    public static final DeferredHolder<MobEffect, MobEffect> BEAST_FORM;
+    public static final DeferredHolder<MobEffect, MobEffect> BIG_HAND;
 
 
     public MHAEffects() {
@@ -111,6 +115,8 @@ public class MHAEffects {
         BAT_REST = MOB_EFFECTS.register("bat_rest", () -> new BatlikeEffect(true));
         DELAY_SPOT_FIELD = MOB_EFFECTS.register("delay_spot_field", DelaySpotFieldEffect::new);
         DECAYEFFECT = MOB_EFFECTS.register("decay", DecayEffect::new);
+        BEAST_FORM = MOB_EFFECTS.register("beast_form", QuirkBeastEffect::new);
+        BIG_HAND = MOB_EFFECTS.register("big_hand", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xBB835D) {});
     }
 
 }

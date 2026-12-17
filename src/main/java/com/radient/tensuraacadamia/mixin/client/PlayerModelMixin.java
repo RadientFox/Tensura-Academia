@@ -4,6 +4,7 @@ import com.radient.tensuraacadamia.client.BruiserClient;
 import com.radient.tensuraacadamia.client.GigantificationClient;
 import com.radient.tensuraacadamia.client.JetClient;
 import com.radient.tensuraacadamia.client.MultiArmsClient;
+import com.radient.tensuraacadamia.client.QuirkFormsClient;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,6 +31,8 @@ public abstract class PlayerModelMixin {
         com.radient.tensuraacadamia.quirks.arbor.ArborRenderer.pose((PlayerModel<?>) (Object) this, entity, ageInTicks);
         com.radient.tensuraacadamia.quirks.acid_sweat.AcidSweatClient.pose((PlayerModel<?>) (Object) this, entity, ageInTicks);
         com.radient.tensuraacadamia.quirks.bat.BatClient.pose((PlayerModel<?>) (Object) this, entity);
+        QuirkFormsClient.scaleBigFistArms((PlayerModel<?>) (Object) this, entity);
+        com.radient.tensuraacadamia.quirks.amplivolt.AmplivoltClient.pose((PlayerModel<?>) (Object) this, entity, ageInTicks);
 
     }
 

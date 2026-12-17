@@ -3,6 +3,7 @@ package com.radient.tensuraacadamia;
 import com.radient.tensuraacadamia.quirks.acid.AcidEntities;
 import com.radient.tensuraacadamia.quirks.arbor.ArborEntities;
 import com.radient.tensuraacadamia.quirks.barrier.BarrierEntities;
+import com.radient.tensuraacadamia.quirks.binging_ball.BingingBallEntities;
 import com.radient.tensuraacadamia.quirks.leafipulation.LeafEntities;
 import com.radient.tensuraacadamia.quirks.overhaul.OverhaulEarth;
 import com.radient.tensuraacadamia.quirks.pop_off.PopOffEntities;
@@ -54,6 +55,7 @@ public class TensuraAcadamia {
     public TensuraAcadamia(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerPayloadHandlers);
+        com.radient.tensuraacadamia.regestry.MHAGameRules.init();
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(Bloodcurdle.class);
         NeoForge.EVENT_BUS.register(DoubleCloneManager.class);
@@ -106,6 +108,7 @@ public class TensuraAcadamia {
         ArborEntities.register(modEventBus);
         AcidEntities.register(modEventBus);
         BarrierEntities.register(modEventBus);
+        BingingBallEntities.register(modEventBus);
         com.radient.tensuraacadamia.quirks.acid.AcidQuirk.registerSkillEvents();
         com.radient.tensuraacadamia.quirks.blast.BlastEntities.register(modEventBus);
         com.radient.tensuraacadamia.quirks.dark_shadow.DarkShadowEntities.register(modEventBus);
@@ -122,6 +125,18 @@ public class TensuraAcadamia {
     }
 
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(com.radient.tensuraacadamia.quirks.amplivolt.AmplivoltVisualPayload.TYPE,
+                com.radient.tensuraacadamia.quirks.amplivolt.AmplivoltVisualPayload.STREAM_CODEC,
+                com.radient.tensuraacadamia.quirks.amplivolt.AmplivoltVisualPayload::handle);
+        event.registrar("1").playToClient(com.radient.tensuraacadamia.quirks.shared.vfx.LightningVfxPayload.TYPE,
+                com.radient.tensuraacadamia.quirks.shared.vfx.LightningVfxPayload.STREAM_CODEC,
+                com.radient.tensuraacadamia.quirks.shared.vfx.LightningVfxPayload::handle);
+        event.registrar("1").playToClient(com.radient.tensuraacadamia.quirks.shared.vfx.ExplosionVfxPayload.TYPE,
+                com.radient.tensuraacadamia.quirks.shared.vfx.ExplosionVfxPayload.STREAM_CODEC,
+                com.radient.tensuraacadamia.quirks.shared.vfx.ExplosionVfxPayload::handle);
+        event.registrar("1").playToClient(com.radient.tensuraacadamia.quirks.beast.CryptidImpactPayload.TYPE,
+                com.radient.tensuraacadamia.quirks.beast.CryptidImpactPayload.STREAM_CODEC,
+                com.radient.tensuraacadamia.quirks.beast.CryptidImpactPayload::handle);
         event.registrar("1").playToClient(com.radient.tensuraacadamia.quirks.overhaul.OverhaulStatePayload.TYPE,
                 com.radient.tensuraacadamia.quirks.overhaul.OverhaulStatePayload.STREAM_CODEC,
                 com.radient.tensuraacadamia.quirks.overhaul.OverhaulStatePayload::handle);

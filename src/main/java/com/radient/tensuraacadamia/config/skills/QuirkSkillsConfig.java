@@ -44,6 +44,7 @@ public class QuirkSkillsConfig extends ManasConfig {
     public TransformingArms TransformingArms = new TransformingArms();
     public Landmine Landmine = new Landmine();
     public Grabbing Grabbing = new Grabbing();
+    public Electrification Electrification = new Electrification();
     public Blast Blast = new Blast();
     public AssaultDust AssaultDust = new AssaultDust();
 
@@ -1780,6 +1781,37 @@ public class QuirkSkillsConfig extends ManasConfig {
         public double remoteDamageMastered = 500.0;
 
         public Landmine() {
+        }
+    }
+
+    public static class Electrification extends ManasSubConfig {
+        public double auraCostPercent = 0.03;
+        public int wattageLimit = 10;
+        public int wattageLimitMastered = 15;
+        public int wattageSeconds = 60;
+        public int dischargeTicks = 40;
+        public double dischargeRadius = 7.5;
+        public double dischargeRadiusMastered = 10.0;
+        public double dischargeAuraDivisor = 2_500.0;
+        public double dischargeCap = 40.0;
+        public double dischargeCapMastered = 60.0;
+        public int maxPointers = 3;
+        public int maxPointersMastered = 5;
+        public int pointerSeconds = 30;
+        public double pointerAuraDivisor = 375.0;
+        public double pointerCap = 30.0;
+        public double pointerCapMastered = 40.0;
+        public int pointerParalysisTicks = 40;
+        public double conductionRange = 4.0;
+        public double conductionRangeMastered = 6.0;
+        public double conductionDamage = 0.5;
+        public double shortCircuitRadius = 12.0;
+        public double shortCircuitRadiusMastered = 16.0;
+        public double shortCircuitMultiplier = 3.0;
+        public int dazeSeconds = 15;
+        public int dazeSecondsMastered = 10;
+
+        public Electrification() {
         }
     }
 

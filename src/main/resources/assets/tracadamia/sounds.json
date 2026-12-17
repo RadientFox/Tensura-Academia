@@ -20,7 +20,8 @@
     "sounds": [
       {
         "name": "tracadamia:butterfly_effect",
-        "stream": true
+        "stream": true,
+        "volume": 0.45
       }
     ]
   }

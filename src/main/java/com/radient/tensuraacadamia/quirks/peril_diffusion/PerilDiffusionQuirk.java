@@ -10,7 +10,6 @@ import io.github.manasmods.manascore.skill.api.EntityEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -35,12 +34,9 @@ public final class PerilDiffusionQuirk extends Skill {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDamage(LivingIncomingDamageEvent event) {
-        Entity attacker = event.getSource().getEntity();
-        Entity direct = event.getSource().getDirectEntity();
-        if (attacker != null || direct instanceof Projectile) {
-            trigger(event.getEntity(), attacker != null ? attacker : direct);
-            if (PermeationQuirk.isPhasing(event.getEntity())) event.setCanceled(true);
-        }
+        if (event.getAmount() <= 0) return;
+        trigger(event.getEntity(), null);
+        if (PermeationQuirk.isPhasing(event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

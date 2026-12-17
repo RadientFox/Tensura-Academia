@@ -92,6 +92,7 @@ public class MultiArmsClient {
         if (DupliArmsClient.poseMainArm(model, player, ageInTicks, netHeadYaw, headPitch)) {
             model.rightSleeve.copyFrom(model.rightArm);
         }
+        QuirkFormsClient.poseGrip(model, player);
     }
 
     // Extra offhand slot in the survival and creative inventory

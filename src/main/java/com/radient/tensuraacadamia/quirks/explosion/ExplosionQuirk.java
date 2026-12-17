@@ -2,9 +2,9 @@ package com.radient.tensuraacadamia.quirks.explosion;
 
 import com.radient.tensuraacadamia.quirks.smokescreen.SmokescreenQuirk;
 
-import com.radient.tensuraacadamia.regestry.MHAParticles;
 import com.radient.tensuraacadamia.quirks.all_for_one.AllForOneTheme;
 import com.radient.tensuraacadamia.quirks.all_for_one.ButterflyEffectTheme;
+import com.radient.tensuraacadamia.quirks.shared.vfx.ExplosionVfxPayload;
 import com.radient.tensuraacadamia.regestry.skills.QuirkSkills;
 import io.github.manasmods.manascore.network.api.util.Changeable;
 import io.github.manasmods.manascore.skill.api.SkillAPI;
@@ -37,6 +37,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.level.Level;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.radient.tensuraacadamia.regestry.MHAGameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -62,6 +67,40 @@ public final class ExplosionQuirk extends Skill {
     private static final String AIR_TICKS = "explosion_air_ticks";
     private static final String COOLDOWN_SECONDS_MIGRATED = "explosion_cooldown_seconds_migrated";
     private static final int FINAL_BOSS_COOLDOWN_TICKS = 300 * 20;
+    private static final int FINAL_BOSS_WINDUP = 60;
+    private static final int FINAL_BOSS_LIFT_TICKS = 10;
+    private static final double FINAL_BOSS_LIFT = 3.0D;
+    private static final double FINAL_BOSS_GAP_START = 4.0D;
+    private static final double FINAL_BOSS_GAP_END = 1.5D;
+    private static final int CLUSTER_PULSES = 3;
+    private static final int CLUSTER_CHAIN_BLASTS = 6;
+    private static final float CLUSTER_WAVE_DAMAGE = 80.0F;
+    private static final float LAND_MINE_DAMAGE = 50.0F;
+    private static final int WIDE_EXPLOSION_MASTERY = 65;
+    private static final int WIDE_EXPLOSION_CHARGE_TICKS = 16;
+    private static final double WIDE_EXPLOSION_RANGE = 28.0D;
+    private static final double WIDE_EXPLOSION_RANGE_CLUSTER = 44.0D;
+    private static final double WIDE_EXPLOSION_HALF_ANGLE = Math.toRadians(55.0D);
+    private static final double WIDE_EXPLOSION_BLAST_SPACING = 9.0D;
+    private static final int WIDE_EXPLOSION_MAX_ACROSS = 2;
+    private static final int WIDE_EXPLOSION_CLUSTER_WAVES = 3;
+    private static final int WIDE_EXPLOSION_CLUSTER_BOMBS = 4;
+    private static final float WIDE_EXPLOSION_CLUSTER_BOMB_DAMAGE = 500.0F;
+    private static final float WIDE_EXPLOSION_DAMAGE = 1_500.0F;
+    private static final float WIDE_EXPLOSION_DAMAGE_CLUSTER = 2_500.0F;
+    private static final ExplosionDamageCalculator BLOCKS_ONLY = new ExplosionDamageCalculator() {
+        @Override
+        public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
+            return false;
+        }
+
+        @Override
+        public float getKnockbackMultiplier(Entity entity) {
+            return 0.0F;
+        }
+    };
+    private static final int PULT_CLUSTER_FOLLOWUPS = 3;
+    private static final float PULT_CLUSTER_DAMAGE = 60.0F;
     private static final Map<UUID, Rush> RUSHES = new HashMap<>();
     private static final Map<UUID, PultLaunch> PULT_LAUNCHES = new HashMap<>();
     private static final Map<UUID, Howitzer> HOWITZERS = new HashMap<>();
@@ -69,6 +108,9 @@ public final class ExplosionQuirk extends Skill {
     private static final Map<UUID, Long> FINAL_BOSS_COOLDOWN = new HashMap<>();
     private static final List<ClusterBurst> CLUSTER_BURSTS = new ArrayList<>();
     private static final List<ScheduledExplosion> SCHEDULED_EXPLOSIONS = new ArrayList<>();
+    private static final List<Delayed> DELAYED = new ArrayList<>();
+
+    private record Delayed(LivingEntity owner, long at, Runnable action) {}
 
     private static final class ClusterBurst {
         final LivingEntity owner;
@@ -88,12 +130,35 @@ public final class ExplosionQuirk extends Skill {
         final ServerPlayer attacker;
         final LivingEntity target;
         final Vec3 targetPos;
-        int remainingTicks = 60; // 3 second windup
+        int remainingTicks = FINAL_BOSS_WINDUP; // 3 second windup
+        final Vec3 attackerStart;
+        final Vec3 targetStart;
+        final Vec3 targetHover;
+        final Vec3 approach;
+        final boolean attackerHadNoGravity;
+        final boolean targetHadNoGravity;
 
         ScheduledExplosion(ServerPlayer attacker, LivingEntity target, Vec3 targetPos) {
             this.attacker = attacker;
             this.target = target;
-            this.targetPos = targetPos;
+            this.attackerStart = attacker.position();
+            this.targetStart = target.position();
+            this.targetHover = targetPos.add(0.0D, FINAL_BOSS_LIFT, 0.0D);
+            Vec3 toTarget = new Vec3(targetPos.x - attacker.getX(), 0.0D, targetPos.z - attacker.getZ());
+            this.approach = toTarget.lengthSqr() < 1.0E-4D ? horizontalDirection(attacker) : toTarget.normalize();
+            this.targetPos = targetHover;
+            this.attackerHadNoGravity = attacker.isNoGravity();
+            this.targetHadNoGravity = target.isNoGravity();
+        }
+
+        Vec3 attackerHover(double progress) {
+            double gap = FINAL_BOSS_GAP_START + (FINAL_BOSS_GAP_END - FINAL_BOSS_GAP_START) * progress;
+            return targetHover.subtract(approach.scale(gap));
+        }
+
+        void release() {
+            attacker.setNoGravity(attackerHadNoGravity);
+            target.setNoGravity(targetHadNoGravity);
         }
     }
 
@@ -195,8 +260,9 @@ public final class ExplosionQuirk extends Skill {
     @Override
     public int getModes(ManasSkillInstance instance) {
         int mastery = percent(instance);
-        if (mastery >= 90) return 7;
-        if (mastery >= 75) return 6;
+        if (mastery >= 90) return 8;
+        if (mastery >= 75) return 7;
+        if (mastery >= WIDE_EXPLOSION_MASTERY) return 6;
         if (mastery >= 50) return 5;
         if (mastery >= 40) return 4;
         if (mastery >= 25) return 3;
@@ -218,8 +284,9 @@ public final class ExplosionQuirk extends Skill {
                     ? "explosion.scattershot" : "explosion.ap_shot";
             case 3 -> "explosion.explode_a_pult";
             case 4 -> "explosion.land_mine_blast";
-            case 5 -> "explosion.howitzer_impact";
-            case 6 -> "explosion.cluster";
+            case 5 -> "explosion.wide_explosion";
+            case 6 -> "explosion.howitzer_impact";
+            case 7 -> "explosion.cluster";
             default -> super.getModeId(instance, mode);
         };
     }
@@ -229,11 +296,12 @@ public final class ExplosionQuirk extends Skill {
         boolean cluster = cluster(instance);
         return switch (mode) {
             case 0 -> cluster ? 30.0D : 20.0D;
-            case 1 -> 500.0D;
-            case 2 -> 2_000.0D;
-            case 3 -> 3_000.0D;
-            case 4 -> 5_000.0D;
-            case 5 -> cluster && instance.isMastered(entity) ? 100_000.0D : 50_000.0D;
+            case 1 -> cluster ? 800.0D : 500.0D;
+            case 2 -> cluster ? 3_000.0D : 2_000.0D;
+            case 3 -> cluster ? 4_500.0D : 3_000.0D;
+            case 4 -> cluster ? 7_500.0D : 5_000.0D;
+            case 5 -> cluster ? 60_000.0D : 30_000.0D;
+            case 6 -> cluster && instance.isMastered(entity) ? 100_000.0D : 50_000.0D;
             default -> 0.0D;
         };
     }
@@ -293,7 +361,7 @@ public final class ExplosionQuirk extends Skill {
                     : "tracadamia.skill.explosion.ap_shot_selected"), true);
             return;
         }
-        if (mode == 6) {
+        if (mode == 7) {
             boolean enabled = !tag.getBoolean(CLUSTER_ENABLED);
             tag.putBoolean(CLUSTER_ENABLED, enabled);
             instance.markDirty();
@@ -313,7 +381,8 @@ public final class ExplosionQuirk extends Skill {
             case 2 -> apShot(instance, player);
             case 3 -> explodeAPult(instance, player);
             case 4 -> landMine(instance, player);
-            case 5 -> howitzer(instance, player);
+            case 5 -> wideExplosion(instance, player);
+            case 6 -> howitzer(instance, player);
             default -> false;
         };
         if (used) instance.addMasteryPoint(player);
@@ -330,13 +399,9 @@ public final class ExplosionQuirk extends Skill {
                 cluster ? 20.0D : 5.0D, false, cluster ? 5.0D : 1.5D, cluster));
         Vec3 exhaust = playerPosition.add(0.0D, player.getBbHeight() * 0.45D, 0.0D)
                 .subtract(direction.scale(0.8D));
-        orangeExplosion(level, exhaust, 1.1, false);
-        directionalBurst(level, exhaust, direction.scale(-1.0D), cluster ? 24 : 9);
-        if (cluster) {
-            Vec3 side = horizontalDirection(player).cross(new Vec3(0.0D, 1.0D, 0.0D)).normalize();
-            explosionFlash(level, exhaust.add(side.scale(0.45D)), 2);
-            explosionFlash(level, exhaust.subtract(side.scale(0.45D)), 2);
-        }
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.THRUST, variant(cluster), exhaust,
+                direction.scale(-1.0D), cluster ? 1.8D : 1.0D);
+        playExplosionSound(level, exhaust, 1.1D);
         boolean mastered = percent(instance) >= 100;
         if (cluster && !mastered) {
             instance.setCoolDown(1, 0);
@@ -373,9 +438,7 @@ public final class ExplosionQuirk extends Skill {
         ButterflyEffectTheme.play(player);
         
         // freeze both players until impact
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4));
-        afoTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4));
-        afoTarget.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS), 60, 2));
+        afoTarget.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS), FINAL_BOSS_WINDUP, 2));
         player.setDeltaMovement(Vec3.ZERO);
         afoTarget.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
@@ -388,13 +451,59 @@ public final class ExplosionQuirk extends Skill {
         return true;
     }
 
+    private static void hover(LivingEntity entity, Vec3 goal) {
+        entity.setNoGravity(true);
+        entity.setDeltaMovement(goal.subtract(entity.position()).scale(0.5D));
+        entity.hurtMarked = true;
+        entity.resetFallDistance();
+    }
+
+    private static void finalBossWindup(ServerLevel level, ScheduledExplosion scheduled, int elapsed, double progress) {
+        ServerPlayer attacker = scheduled.attacker;
+        if (elapsed == FINAL_BOSS_LIFT_TICKS) {
+            ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, ExplosionVfxPayload.CLUSTER,
+                    scheduled.targetHover.subtract(0.0D, FINAL_BOSS_LIFT, 0.0D), Vec3.ZERO, 3.0D);
+            playExplosionSound(level, attacker.position(), 4.0D);
+        }
+        if (elapsed % 2 == 0) {
+            Vec3 hands = attacker.position().add(0.0D, attacker.getBbHeight() * 0.55D, 0.0D)
+                    .add(scheduled.approach.scale(0.6D));
+            ExplosionVfxPayload.send(level, ExplosionVfxPayload.THRUST, ExplosionVfxPayload.CLUSTER, hands,
+                    scheduled.approach.scale(-1.0D), 0.4D + progress * 0.9D);
+        }
+        if (elapsed % 4 == 0) {
+            ExplosionVfxPayload.send(level, attacker, ExplosionVfxPayload.SPIRAL, ExplosionVfxPayload.CLUSTER,
+                    attacker.position(), scheduled.approach.scale(-1.0D), progress);
+        }
+        if (elapsed % 10 == 0) {
+            float pitch = 0.5F + (float) progress * 0.4F;
+            level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.WARDEN_HEARTBEAT,
+                    SoundSource.PLAYERS, 1.6F, pitch);
+            level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.FIRECHARGE_USE,
+                    SoundSource.PLAYERS, 0.6F, 0.5F + (float) progress * 0.3F);
+        }
+    }
+
     private static boolean stunGrenade(ManasSkillInstance instance, ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        Vec3 base = player.position();
-        Vec3 forward = horizontalDirection(player);
-        Vec3 right = new Vec3(-forward.z, 0.0D, forward.x);
         boolean mastered = instance.isMastered(player);
-        AABB search = player.getBoundingBox().inflate(5.0D, 5.0D, 5.0D);
+        if (!cluster(instance)) {
+            stunPulse(player, mastered, 1.0F, false, 0.0D);
+        } else {
+            for (int pulse = 0; pulse < CLUSTER_PULSES; pulse++) {
+                double push = pulse * 1.5D;
+                later(player, pulse * 4, () -> stunPulse(player, mastered, 0.75F, true, push));
+            }
+        }
+        instance.setCoolDown(3, 1);
+        return true;
+    }
+
+    private static void stunPulse(ServerPlayer player, boolean mastered, float damageScale, boolean cluster, double push) {
+        ServerLevel level = player.serverLevel();
+        Vec3 forward = horizontalDirection(player);
+        Vec3 base = player.position().add(forward.scale(push));
+        Vec3 right = new Vec3(-forward.z, 0.0D, forward.x);
+        AABB search = new AABB(base, base).inflate(6.0D);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
                 target -> target != player && target.isAlive())) {
             AABB bounds = target.getBoundingBox();
@@ -404,11 +513,9 @@ public final class ExplosionQuirk extends Skill {
             target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
             target.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS),
                     60, direct ? 2 : 1));
-            hit(level, player, target, (direct ? 40.0F : 20.0F) * (mastered ? 3.0F : 1.0F));
+            hit(level, player, target, (direct ? 40.0F : 20.0F) * (mastered ? 3.0F : 1.0F) * damageScale);
         }
-        stunGrenadeVisual(level, base, forward, right);
-        instance.setCoolDown(3, 1);
-        return true;
+        stunGrenadeVisual(level, base, forward, right, cluster);
     }
 
     private static boolean apShot(ManasSkillInstance instance, ServerPlayer player) {
@@ -416,6 +523,7 @@ public final class ExplosionQuirk extends Skill {
         if (scatter) return scatterShot(instance, player);
 
         ServerLevel level = player.serverLevel();
+        boolean cluster = cluster(instance);
         Vec3 origin = player.getEyePosition();
         Vec3 forward = player.getLookAngle().normalize();
         double range = 20.0D;
@@ -429,25 +537,54 @@ public final class ExplosionQuirk extends Skill {
                 hit(level, player, target, damage);
             }
         }
-        int steps = 12;
-        for (int i = 1; i <= steps; i++) {
-            Vec3 point = origin.add(forward.scale(range * i / steps));
-            explosionFlash(level, point, 1);
-            smallExplosionFlash(level, point, 2, 0.09D);
+        Vec3 muzzle = origin.add(forward.scale(0.6D)).add(0.0D, -0.25D, 0.0D);
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.BEAM, variant(cluster), muzzle, forward,
+                muzzle.distanceTo(end));
+        playExplosionSound(level, origin.add(forward.scale(Math.min(3.0D, range))), 3.0D);
+        playExplosionSound(level, end, 1.6D);
+        breakBlocks(level, player, end, 2.5D);
+        if (cluster) {
+            for (int i = 1; i <= CLUSTER_CHAIN_BLASTS; i++) {
+                Vec3 point = origin.add(forward.scale(range * i / CLUSTER_CHAIN_BLASTS));
+                later(player, i * 2, () -> clusterBlast(player, point, 2.0D, damage * 0.3F));
+            }
         }
-        explosionFlash(level, end, 2);
-        playExplosionSound(level, origin.add(forward.scale(Math.min(3.0D, range))), 1.2D);
         instance.setCoolDown(5, 2);
         return true;
     }
 
+    private static void clusterBlast(LivingEntity owner, Vec3 center, double radius, float damage) {
+        if (!(owner.level() instanceof ServerLevel level)) return;
+        double radiusSquared = radius * radius;
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
+                target -> target != owner && target.isAlive()
+                        && target.getBoundingBox().getCenter().distanceToSqr(center) <= radiusSquared)) {
+            hit(level, owner, target, damage);
+        }
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, ExplosionVfxPayload.CLUSTER, center, Vec3.ZERO, radius);
+        playExplosionSound(level, center, radius);
+        breakBlocks(level, owner, center, radius * 0.8D);
+    }
+
     private static boolean scatterShot(ManasSkillInstance instance, ServerPlayer player) {
+        float damage = instance.isMastered(player) ? 200.0F : 100.0F;
+        if (!cluster(instance)) {
+            scatterVolley(player, damage, false);
+        } else {
+            for (int volley = 0; volley < CLUSTER_PULSES; volley++) {
+                later(player, volley * 4, () -> scatterVolley(player, damage * 0.9F, true));
+            }
+        }
+        instance.setCoolDown(5, 2);
+        return true;
+    }
+
+    private static void scatterVolley(ServerPlayer player, float damage, boolean cluster) {
         ServerLevel level = player.serverLevel();
         Vec3 base = player.position();
         Vec3 forward = horizontalDirection(player);
         Vec3 right = new Vec3(-forward.z, 0.0D, forward.x);
         AABB search = player.getBoundingBox().expandTowards(forward.scale(5.0D)).inflate(1.5D, 1.0D, 1.5D);
-        float damage = instance.isMastered(player) ? 200.0F : 100.0F;
 
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
                 target -> target != player && target.isAlive())) {
@@ -457,47 +594,194 @@ public final class ExplosionQuirk extends Skill {
             }
         }
 
-        for (int depth = 1; depth <= 5; depth++) {
-            for (int lane = -1; lane <= 1; lane++) {
-                Vec3 point = base.add(forward.scale(depth - 0.35D))
-                        .add(right.scale(lane)).add(0.0D, 1.0D, 0.0D);
-                explosionFlash(level, point, 1);
-                smallExplosionFlash(level, point, 1, 0.08D);
-            }
-        }
+        Vec3 muzzle = base.add(forward.scale(0.5D)).add(0.0D, 1.0D, 0.0D);
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.THRUST, variant(cluster), muzzle, forward, 3.2D);
         Vec3 center = base.add(forward.scale(2.5D)).add(0.0D, 1.0D, 0.0D);
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, variant(cluster), center, forward, 1.5D);
         playExplosionSound(level, center, 1.5D);
-        instance.setCoolDown(5, 2);
-        return true;
+        breakBlocks(level, player, center, 1.5D);
     }
 
     private static boolean explodeAPult(ManasSkillInstance instance, ServerPlayer player) {
+        boolean cluster = cluster(instance);
         Vec3 direction = player.getLookAngle().normalize();
-        player.setDeltaMovement(direction.scale(1.5));
+        double speed = cluster ? 2.2D : 1.5D;
+        player.setDeltaMovement(direction.scale(speed));
         player.hurtMarked = true;
         player.resetFallDistance();
-        RUSHES.put(player.getUUID(), new Rush(player, player.position(), direction, 0, 5.0D, true, 1.5D, false));
+        RUSHES.put(player.getUUID(), new Rush(player, player.position(), direction, 0, cluster ? 8.0D : 5.0D,
+                true, speed, cluster));
         instance.setCoolDown(10, 3);
-        orangeExplosion(player.serverLevel(), player.position().subtract(direction), 1.2, false);
+        orangeExplosion(player.serverLevel(), player, player.position().subtract(direction), cluster ? 1.8D : 1.2D, false);
         return true;
     }
 
     private static boolean landMine(ManasSkillInstance instance, ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Vec3 center = player.position();
-        AABB area = new AABB(center.x - 5.0D, center.y, center.z - 5.0D,
-                center.x + 5.0D, center.y + 1.0D, center.z + 5.0D);
+        boolean cluster = cluster(instance);
+        landMineWave(player, center, 5.0D, cluster ? CLUSTER_WAVE_DAMAGE : LAND_MINE_DAMAGE, cluster);
+        if (cluster) {
+            for (int wave = 1; wave < CLUSTER_PULSES; wave++) {
+                double radius = 5.0D + wave * 3.0D;
+                later(player, wave * 6, () -> landMineWave(player, center, radius, CLUSTER_WAVE_DAMAGE, true));
+            }
+        }
+        SmokescreenQuirk.disableInArea(level, center, 5.0D, 100);
+        instance.setCoolDown(20, 4);
+        return true;
+    }
+
+    private static void landMineWave(ServerPlayer player, Vec3 center, double radius, float damage, boolean cluster) {
+        ServerLevel level = player.serverLevel();
+        AABB area = new AABB(center.x - radius, center.y, center.z - radius,
+                center.x + radius, center.y + 1.0D, center.z + radius);
         for (Entity target : level.getEntities(player, area,
                 target -> target.isAlive() && (target instanceof LivingEntity || target instanceof Projectile))) {
             Vec3 movement = target.getDeltaMovement();
-            target.setDeltaMovement(movement.x * 0.35D, target instanceof Projectile ? 2.0D : 1.5D,
+            target.setDeltaMovement(movement.x * 0.35D, target instanceof Projectile ? 2.0D : (cluster ? 1.2D : 1.5D),
                     movement.z * 0.35D);
             target.hurtMarked = true;
+            if (damage > 0 && target instanceof LivingEntity living) hit(level, player, living, damage);
         }
-        SmokescreenQuirk.disableInArea(level, center, 5.0D, 100);
-        groundExplosionField(level, center, 5.0D, 2.5D);
-        instance.setCoolDown(20, 4);
+        groundExplosionField(level, player, center, radius, cluster);
+    }
+
+    private static boolean wideExplosion(ManasSkillInstance instance, ServerPlayer player) {
+        boolean cluster = cluster(instance);
+        double range = cluster ? WIDE_EXPLOSION_RANGE_CLUSTER : WIDE_EXPLOSION_RANGE;
+        float damage = cluster ? WIDE_EXPLOSION_DAMAGE_CLUSTER : WIDE_EXPLOSION_DAMAGE;
+        for (int tick = 0; tick < WIDE_EXPLOSION_CHARGE_TICKS; tick += 2) {
+            double charge = tick / (double) WIDE_EXPLOSION_CHARGE_TICKS;
+            later(player, tick, () -> wideExplosionCharge(player, charge));
+        }
+        later(player, WIDE_EXPLOSION_CHARGE_TICKS, () -> wideExplosionDetonate(player, range, damage, cluster));
+        instance.setCoolDown(cluster ? 150 : 90, 5);
         return true;
+    }
+
+    private static Vec3 wideExplosionHands(ServerPlayer player) {
+        return player.getEyePosition().add(0.0D, -0.4D, 0.0D).add(player.getLookAngle().normalize().scale(0.7D));
+    }
+
+    private static void wideExplosionCharge(ServerPlayer player, double charge) {
+        ServerLevel level = player.serverLevel();
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 side = look.cross(new Vec3(0.0D, 1.0D, 0.0D));
+        side = side.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : side.normalize();
+        Vec3 hands = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D).add(look.scale(0.3D));
+        for (int hand = -1; hand <= 1; hand += 2) {
+            Vec3 palm = hands.add(side.scale(0.45D * hand));
+            level.sendParticles(ParticleTypes.SMALL_FLAME, palm.x, palm.y, palm.z, 1 + (int) (charge * 3.0D),
+                    0.06D, 0.06D, 0.06D, 0.01D);
+            level.sendParticles(ParticleTypes.SMOKE, palm.x, palm.y, palm.z, 1, 0.05D, 0.05D, 0.05D, 0.005D);
+        }
+        level.playSound(null, hands.x, hands.y, hands.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS,
+                0.15F + (float) charge * 0.2F, 1.2F + (float) charge * 0.6F);
+    }
+
+    private static boolean inWideCone(Vec3 origin, Vec3 forward, double range, double cosLimit, LivingEntity target) {
+        Vec3 offset = target.getBoundingBox().getCenter().subtract(origin);
+        double distance = offset.length();
+        if (distance > range + target.getBbWidth()) return false;
+        return distance <= 1.5D || offset.normalize().dot(forward) >= cosLimit;
+    }
+
+    private static void wideExplosionDetonate(ServerPlayer player, double range, float damage, boolean cluster) {
+        ServerLevel level = player.serverLevel();
+        Vec3 origin = wideExplosionHands(player);
+        Vec3 forward = player.getLookAngle().normalize();
+        Vec3 flat = forward.cross(new Vec3(0.0D, 1.0D, 0.0D));
+        Vec3 side = flat.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : flat.normalize();
+        Vec3 up = side.cross(forward).normalize();
+        double cosLimit = Math.cos(WIDE_EXPLOSION_HALF_ANGLE);
+        double spread = Math.tan(WIDE_EXPLOSION_HALF_ANGLE);
+        AABB search = new AABB(origin, origin.add(forward.scale(range))).inflate(range * spread + 1.0D);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
+                target -> target != player && target.isAlive())) {
+            if (!inWideCone(origin, forward, range, cosLimit, target)) continue;
+            double distance = target.getBoundingBox().getCenter().distanceTo(origin);
+            hit(level, player, target, damage);
+            double falloff = 1.0D - Math.min(1.0D, distance / range);
+            Vec3 push = forward.scale(1.8D + falloff * 2.5D);
+            target.setDeltaMovement(push.x, Math.max(push.y, 0.0D) + 0.5D + falloff * 0.8D, push.z);
+            target.hurtMarked = true;
+        }
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.THRUST, variant(cluster), origin, forward, 6.0D);
+        int rows = (int) Math.ceil(range / WIDE_EXPLOSION_BLAST_SPACING);
+        for (int row = 1; row <= rows; row++) {
+            double along = range * row / rows;
+            double halfWidth = along * spread;
+            int across = Math.min(WIDE_EXPLOSION_MAX_ACROSS, (int) Math.round(halfWidth / WIDE_EXPLOSION_BLAST_SPACING));
+            double size = Math.min(10.0D, 3.0D + along * 0.2D);
+            int delay = Math.max(1, row);
+            for (int column = -across; column <= across; column++) {
+                double lateral = across == 0 ? 0.0D : halfWidth * column / across;
+                double lift = level.random.nextDouble() * 2.0D - 1.0D;
+                Vec3 point = origin.add(forward.scale(along)).add(side.scale(lateral)).add(up.scale(lift));
+                boolean core = column == 0 || Math.abs(column) == across;
+                double blastSize = column == 0 ? size : Math.min(12.0D, size * 1.25D);
+                int look = column == 0 ? variant(cluster) : ExplosionVfxPayload.NORMAL;
+                later(player, delay, () -> {
+                    ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, look, point, forward, blastSize);
+                    if (core) breakBlocks(level, player, point, size);
+                });
+            }
+            if (row % 2 == 1) later(player, delay, () -> playExplosionSound(level, origin.add(forward.scale(along)),
+                    Math.min(12.0D, along * 0.5D)));
+        }
+        playExplosionSound(level, origin.add(forward.scale(range * 0.5D)), range);
+        if (cluster) {
+            for (int wave = 1; wave <= WIDE_EXPLOSION_CLUSTER_WAVES; wave++) {
+                later(player, rows + wave * 6, () -> wideClusterWave(player, origin, forward, side, up, range,
+                        spread));
+            }
+        }
+    }
+
+    private static void wideClusterWave(ServerPlayer player, Vec3 origin, Vec3 forward, Vec3 side, Vec3 up,
+                                        double range, double spread) {
+        for (int bomb = 0; bomb < WIDE_EXPLOSION_CLUSTER_BOMBS; bomb++) {
+            double along = range * (0.2D + player.getRandom().nextDouble() * 0.8D);
+            double lateral = (player.getRandom().nextDouble() * 2.0D - 1.0D) * along * spread;
+            double lift = player.getRandom().nextDouble() * 3.0D - 1.0D;
+            Vec3 point = origin.add(forward.scale(along)).add(side.scale(lateral)).add(up.scale(lift));
+            later(player, player.getRandom().nextInt(4), () -> clusterBlast(player, point, 5.0D,
+                    WIDE_EXPLOSION_CLUSTER_BOMB_DAMAGE));
+        }
+    }
+
+    private static void breakBlocks(ServerLevel level, LivingEntity owner, Vec3 center, double radius) {
+        if (!level.getGameRules().getBoolean(MHAGameRules.EXPLOSION_BREAKS_BLOCKS)) return;
+        float power = (float) Math.min(16.0D, radius * 0.8D);
+        if (power < 0.5F) return;
+        level.explode(owner, null, BLOCKS_ONLY, center.x, center.y, center.z, power, false,
+                Level.ExplosionInteraction.TNT, ParticleTypes.SMOKE, ParticleTypes.SMOKE,
+                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EMPTY));
+    }
+
+    private static void later(LivingEntity owner, int ticks, Runnable action) {
+        if (ticks <= 0) {
+            action.run();
+            return;
+        }
+        DELAYED.add(new Delayed(owner, owner.level().getGameTime() + ticks, action));
+    }
+
+    private static void runDelayed() {
+        if (DELAYED.isEmpty()) return;
+        List<Delayed> due = new ArrayList<>();
+        Iterator<Delayed> iterator = DELAYED.iterator();
+        while (iterator.hasNext()) {
+            Delayed delayed = iterator.next();
+            if (!delayed.owner().isAlive() || delayed.owner().isRemoved()) {
+                iterator.remove();
+            } else if (delayed.owner().level().getGameTime() >= delayed.at()) {
+                due.add(delayed);
+                iterator.remove();
+            }
+        }
+        due.forEach(delayed -> delayed.action().run());
     }
 
     private static boolean howitzer(ManasSkillInstance instance, ServerPlayer player) {
@@ -514,12 +798,13 @@ public final class ExplosionQuirk extends Skill {
         double power = Math.max(heightScale, timeScale);
         HOWITZERS.put(player.getUUID(), new Howitzer(player, power, cluster));
         player.startAutoSpinAttack(HOWITZER_DURATION, 0.0F, ItemStack.EMPTY);
-        instance.setCoolDown(cluster ? 240 : 120, 5);
+        instance.setCoolDown(cluster ? 240 : 120, 6);
         return true;
     }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        runDelayed();
         // tick pending final boss explosions
         Iterator<ScheduledExplosion> explosionIterator = SCHEDULED_EXPLOSIONS.iterator();
         while (explosionIterator.hasNext()) {
@@ -527,16 +812,19 @@ public final class ExplosionQuirk extends Skill {
             
             if (!scheduled.attacker.isAlive() || !scheduled.target.isAlive() 
                     || !(scheduled.attacker.level() instanceof ServerLevel level)) {
+                scheduled.release();
                 explosionIterator.remove();
                 continue;
             }
             
             if (scheduled.remainingTicks > 0) {
                 scheduled.remainingTicks--;
-                scheduled.attacker.setDeltaMovement(Vec3.ZERO);
-                scheduled.target.setDeltaMovement(Vec3.ZERO);
-                scheduled.attacker.hurtMarked = true;
-                scheduled.target.hurtMarked = true;
+                int elapsed = FINAL_BOSS_WINDUP - scheduled.remainingTicks;
+                double lift = 1.0D - Math.pow(1.0D - Math.min(1.0D, elapsed / (double) FINAL_BOSS_LIFT_TICKS), 3);
+                double progress = elapsed / (double) FINAL_BOSS_WINDUP;
+                hover(scheduled.attacker, scheduled.attackerStart.lerp(scheduled.attackerHover(progress), lift));
+                hover(scheduled.target, scheduled.targetStart.lerp(scheduled.targetHover, lift));
+                finalBossWindup(level, scheduled, elapsed, progress);
                 // countdown vfx
                 if (scheduled.remainingTicks % 20 == 0) {
                     level.sendParticles(ParticleTypes.END_ROD, 
@@ -547,9 +835,8 @@ public final class ExplosionQuirk extends Skill {
             }
             
             // release both players on impact
-            scheduled.attacker.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            scheduled.release();
             scheduled.attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1));
-            scheduled.target.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
             scheduled.target.removeEffect(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS));
             scheduled.target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1));
 
@@ -569,10 +856,9 @@ public final class ExplosionQuirk extends Skill {
                 affected.hurtMarked = true;
             }
             
-            impactExplosionField(level, scheduled.targetPos, 15.0D, true);
-            explosionFlash(level, scheduled.targetPos, 20);
-            level.sendParticles(ParticleTypes.FLASH, scheduled.targetPos.x, scheduled.targetPos.y, scheduled.targetPos.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            playExplosionSound(level, scheduled.targetPos, 15.0D);
+            impactExplosionField(level, scheduled.attacker, scheduled.targetPos, 15.0D, true);
+            ExplosionVfxPayload.send(level, ExplosionVfxPayload.FLASHBANG, ExplosionVfxPayload.CLUSTER,
+                    scheduled.targetPos.add(0.0D, 1.0D, 0.0D), Vec3.ZERO, 8.0D);
             
             scheduled.attacker.displayClientMessage(Component.literal("I'M THE FINAL BOSS!!"), true);
             explosionIterator.remove();
@@ -626,8 +912,8 @@ public final class ExplosionQuirk extends Skill {
             if (rush.ticks % 2 == 0) {
                 Vec3 trail = rush.owner.position().add(0.0D, rush.owner.getBbHeight() * 0.45D, 0.0D)
                         .subtract(rush.direction.scale(0.8D));
-                explosionFlash(level, trail, 1);
-                smallExplosionFlash(level, trail, 3, 0.12D);
+                ExplosionVfxPayload.send(level, ExplosionVfxPayload.THRUST, variant(rush.cluster()), trail,
+                        rush.direction.scale(-1.0D), rush.cluster() ? 1.0D : 0.6D);
             }
             if (!rush.pult()) {
                 entry.setValue(rush.nextTick());
@@ -636,12 +922,23 @@ public final class ExplosionQuirk extends Skill {
             LivingEntity nearest = nearestLiving(level, rush.owner, rush.owner.getBoundingBox().inflate(1.5));
             if (nearest != null) {
                 hit(level, rush.owner, nearest, 5.0F);
-                Vec3 launch = rush.direction.add(0.0, 0.5, 0.0).normalize().scale(PULT_LAUNCH_SPEED);
+                Vec3 launch = rush.direction.add(0.0, 0.5, 0.0).normalize()
+                        .scale(rush.cluster() ? PULT_LAUNCH_SPEED * 1.3D : PULT_LAUNCH_SPEED);
                 nearest.setDeltaMovement(launch);
                 nearest.hurtMarked = true;
                 PULT_LAUNCHES.put(nearest.getUUID(), new PultLaunch(nearest, nearest.position(), launch.normalize(),
                         level.getGameTime() + 100L));
-                orangeExplosion(level, nearest.position(), 2.0, false);
+                orangeExplosion(level, rush.owner, nearest.position(), rush.cluster() ? 3.0D : 2.0D, false);
+                if (rush.cluster()) {
+                    LivingEntity owner = rush.owner();
+                    LivingEntity launched = nearest;
+                    for (int i = 1; i <= PULT_CLUSTER_FOLLOWUPS; i++) {
+                        later(owner, i * 5, () -> {
+                            if (launched.isAlive()) clusterBlast(owner, launched.getBoundingBox().getCenter(), 2.0D,
+                                    PULT_CLUSTER_DAMAGE);
+                        });
+                    }
+                }
                 rushIterator.remove();
             } else {
                 entry.setValue(rush.nextTick());
@@ -712,7 +1009,7 @@ public final class ExplosionQuirk extends Skill {
             if (attack.owner.isAutoSpinAttack()) {
                 attack.owner.startAutoSpinAttack(1, 0.0F, ItemStack.EMPTY);
             }
-            impactExplosionField(level, center, radius, attack.cluster);
+            impactExplosionField(level, attack.owner, center, radius, attack.cluster);
             howitzerIterator.remove();
         }
     }
@@ -840,10 +1137,10 @@ public final class ExplosionQuirk extends Skill {
                         && affected.getBoundingBox().getCenter().distanceToSqr(center) <= radiusSquared)) {
             heatHit(level, owner, affected, damage);
         }
-        explosionImpact(level, center, MELEE_EXPLOSION_RADIUS * .6);
-        explosionFlash(level, center, 1);
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, variant(cluster), center, Vec3.ZERO,
+                MELEE_EXPLOSION_RADIUS * 0.8D);
         playExplosionSound(level, center, MELEE_EXPLOSION_RADIUS);
-        smallExplosionFlash(level, center, cluster ? 8 : 3, cluster ? 0.28D : 0.18D);
+        breakBlocks(level, owner, center, MELEE_EXPLOSION_RADIUS * 0.6D);
     }
 
     private static Vec3 horizontalDirection(LivingEntity entity) {
@@ -872,134 +1169,90 @@ public final class ExplosionQuirk extends Skill {
                 && bounds.maxY >= base.y + minimumHeight && bounds.minY <= base.y + maximumHeight;
     }
 
-    private static void stunGrenadeVisual(ServerLevel level, Vec3 base, Vec3 forward, Vec3 right) {
-        for (int i = 0; i < 9; i++) {
-            double depth = 0.25D + (i % 5);
-            double side = (i % 3 - 1) * 1.15D;
-            double height = 0.7D + (i % 4) * 1.05D;
-            explosionFlash(level, base.add(forward.scale(depth)).add(right.scale(side)).add(0.0D, height, 0.0D), 1);
-        }
-        Vec3 center = base.add(forward.scale(2.0D)).add(0.0D, 2.5D, 0.0D);
-        level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z,
-                1, 0.0D, 0.0D, 0.0D, 0.0D);
-        level.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z,
-                14, 1.35D, 1.35D, 1.35D, 0.035D);
-        level.sendParticles(ParticleTypes.POOF, center.x, center.y, center.z,
-                10, 1.25D, 1.25D, 1.25D, 0.04D);
+    private static void stunGrenadeVisual(ServerLevel level, Vec3 base, Vec3 forward, Vec3 right, boolean cluster) {
+        Vec3 center = base.add(forward.scale(2.0D)).add(0.0D, 1.6D, 0.0D);
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.FLASHBANG, variant(cluster), center, forward, 5.0D);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+                SoundSource.PLAYERS, 2.0F, 0.6F);
         playExplosionSound(level, center, 2.0D);
-    }
-
-    private static void directionalBurst(ServerLevel level, Vec3 center, Vec3 direction, int count) {
-        smallExplosionFlash(level, center, count, 0.18D);
-        Vec3 smokeCenter = center.add(direction.normalize().scale(0.35D));
-        level.sendParticles(ParticleTypes.POOF, smokeCenter.x, smokeCenter.y, smokeCenter.z,
-                Math.max(3, count / 3), 0.22D, 0.22D, 0.22D, 0.025D);
     }
 
     private static void howitzerTrail(ServerLevel level, ServerPlayer player, Vec3 look, int ticks,
                                       double ramp, boolean cluster) {
-        Vec3 right = look.cross(new Vec3(0.0D, 1.0D, 0.0D));
-        if (right.lengthSqr() < 1.0E-5D) right = new Vec3(1.0D, 0.0D, 0.0D);
-        else right = right.normalize();
-        Vec3 up = right.cross(look).normalize();
-        double angle = ticks * (0.55D + ramp * 1.4D);
-        double helixRadius = 0.4D + ramp * 0.8D;
-        Vec3 offset = right.scale(Math.cos(angle) * helixRadius).add(up.scale(Math.sin(angle) * helixRadius));
-        Vec3 exhaust = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D)
-                .subtract(look.scale(0.9D + ramp * 1.35D));
-        Vec3 spark = exhaust.add(offset);
-        int intensity = Math.clamp((int) Math.floor(ramp * 5.0D), 0, 5);
-        int sparks = cluster ? 8 + intensity * 4 : 3 + intensity * 2;
-        smallExplosionFlash(level, spark, sparks, cluster ? 0.2D + ramp * 0.2D : 0.1D + ramp * 0.12D);
-        smallExplosionFlash(level, exhaust.subtract(offset.scale(0.65D)),
-                cluster ? 5 + intensity * 2 : 2 + intensity, 0.1D + ramp * 0.1D);
-        if (ticks % Math.max(1, 4 - intensity / 2) == 0) {
-            level.sendParticles(ParticleTypes.POOF, exhaust.x, exhaust.y, exhaust.z,
-                    2 + intensity, 0.16D + ramp * 0.2D, 0.16D + ramp * 0.2D,
-                    0.16D + ramp * 0.2D, 0.018D + ramp * 0.02D);
+        if (ticks % 2 == 0) {
+            ExplosionVfxPayload.send(level, player, ExplosionVfxPayload.SPIRAL, variant(cluster),
+                    player.position(), look, ramp);
         }
-        int burstInterval = cluster ? Math.max(1, 3 - intensity / 2) : Math.max(1, 6 - intensity);
-        if (ticks % burstInterval == 0) {
-            explosionFlash(level, exhaust, cluster ? 5 + intensity * 2 : 1 + intensity);
-            explosionFlash(level, exhaust.subtract(look.scale(0.5D + ramp)), cluster ? 3 + intensity : 1 + intensity / 2);
-            if (cluster || intensity >= 3) {
-                smallExplosionFlash(level, exhaust.add(right.scale(helixRadius)), 3 + intensity, 0.14D + ramp * 0.1D);
-                smallExplosionFlash(level, exhaust.subtract(right.scale(helixRadius)), 3 + intensity, 0.14D + ramp * 0.1D);
+        if (ticks % 6 == 0) {
+            Vec3 body = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D);
+            Vec3 side = look.cross(new Vec3(0.0D, 1.0D, 0.0D));
+            side = side.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : side.normalize();
+            double back = 2.5D + ramp * 3.5D;
+            double size = 2.0D + ramp * (cluster ? 5.0D : 4.0D);
+            Vec3 behind = body.subtract(look.scale(back));
+            ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, variant(cluster), behind, look.scale(-1.0D), size);
+            if (cluster) {
+                double width = 2.0D + ramp * 3.5D;
+                for (int flank = -1; flank <= 1; flank += 2) {
+                    Vec3 point = behind.subtract(look.scale(1.5D)).add(side.scale(width * flank));
+                    ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, ExplosionVfxPayload.CLUSTER, point,
+                            look.scale(-1.0D), size * 0.8D);
+                }
             }
         }
+        int intensity = Math.clamp((int) Math.floor(ramp * 5.0D), 0, 5);
         int soundInterval = Math.max(4, 16 - intensity * 2);
-        if (ticks % soundInterval == 0) playExplosionSound(level, exhaust, 0.8D + ramp * 1.4D);
+        if (ticks % soundInterval == 0) {
+            Vec3 exhaust = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D)
+                    .subtract(look.scale(0.9D + ramp * 1.35D));
+            playExplosionSound(level, exhaust, 0.8D + ramp * 1.4D);
+        }
     }
 
-    private static void orangeExplosion(ServerLevel level, Vec3 center, double radius, boolean large) {
-        explosionImpact(level, center, Math.max(.8, Math.min(18, radius)));
-        explosionFlash(level, center, large ? 3 : 1);
+    private static int variant(boolean cluster) {
+        return cluster ? ExplosionVfxPayload.CLUSTER : ExplosionVfxPayload.NORMAL;
+    }
+
+    private static void orangeExplosion(ServerLevel level, LivingEntity owner, Vec3 center, double radius, boolean large) {
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.BLAST, ExplosionVfxPayload.NORMAL, center, Vec3.ZERO,
+                large ? radius * 1.5D : radius);
         playExplosionSound(level, center, radius);
-    }
-
-    private static void explosionFlash(ServerLevel level, Vec3 center, int count) {
-        level.sendParticles(MHAParticles.ORANGE_EXPLOSION.get(), center.x, center.y, center.z,
-                Math.clamp(count, 1, 2), 0.12D, 0.12D, 0.12D, 0.005D);
-    }
-
-    private static void smallExplosionFlash(ServerLevel level, Vec3 center, int count, double spread) {
-        level.sendParticles(MHAParticles.SMALL_ORANGE_EXPLOSION.get(), center.x, center.y, center.z,
-                Math.clamp(count, 1, 3), spread, spread, spread, 0.003D);
-    }
-    private static void explosionImpact(ServerLevel level, Vec3 center, double radius) {
-        for (var player : level.players()) if (player.position().distanceToSqr(center) <= 96*96)
-            level.sendParticles(player,MHAParticles.EXPLOSION_IMPACT.get(),true,center.x,center.y,center.z,
-                    0,radius,0,0,1);
+        breakBlocks(level, owner, center, radius);
     }
 
     private static void playExplosionSound(ServerLevel level, Vec3 center, double radius) {
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE,
-                SoundSource.PLAYERS, Math.min(4.0F, 0.5F + (float) radius * 0.12F), 0.85F + level.random.nextFloat() * 0.2F);
+        float jitter = level.random.nextFloat() * 0.2F;
+        if (radius < 2.0D) {
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRECHARGE_USE,
+                    SoundSource.PLAYERS, 0.7F, 1.3F + jitter);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE,
+                    SoundSource.PLAYERS, 0.5F, 1.5F + jitter);
+        } else if (radius < 8.0D) {
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE,
+                    SoundSource.PLAYERS, Math.min(4.0F, 0.8F + (float) radius * 0.15F), 0.9F + jitter);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRECHARGE_USE,
+                    SoundSource.PLAYERS, 0.8F, 0.8F + jitter);
+        } else {
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE,
+                    SoundSource.PLAYERS, 4.0F, 0.6F + jitter * 0.5F);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_IMPACT,
+                    SoundSource.PLAYERS, 2.0F, 0.5F);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER,
+                    SoundSource.PLAYERS, Math.min(6.0F, (float) radius * 0.3F), 0.5F + jitter * 0.5F);
+        }
     }
 
-    private static void groundExplosionField(ServerLevel level, Vec3 center, double halfSize, double spacing) {
-        explosionImpact(level, center.add(0, .35, 0), Math.min(18, halfSize));
-        for (double x = -halfSize; x <= halfSize + 0.01D; x += spacing) {
-            for (double z = -halfSize; z <= halfSize + 0.01D; z += spacing) {
-                double worldX = center.x + x;
-                double worldZ = center.z + z;
-                double groundY = groundSurface(level, worldX, center.y + 6.0D, worldZ, 20);
-                Vec3 blast = new Vec3(worldX, groundY + 1.0D, worldZ);
-                explosionFlash(level, blast, 1);
-                smallExplosionFlash(level, blast, 1, 0.08D);
-            }
-        }
-        level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 1.0D, center.z,
-                1, 0.0D, 0.0D, 0.0D, 0.0D);
+    private static void groundExplosionField(ServerLevel level, LivingEntity owner, Vec3 center, double halfSize, boolean cluster) {
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.GROUND_FIELD, variant(cluster), center,
+                Vec3.ZERO, halfSize);
         playExplosionSound(level, center, halfSize);
+        breakBlocks(level, owner, center, halfSize * 0.5D);
     }
 
-    private static void impactExplosionField(ServerLevel level, Vec3 center, double radius, boolean cluster) {
-        explosionImpact(level, center.add(0, .3, 0), Math.min(18, radius));
-        int points = cluster ? 8 : 0;
-        double goldenAngle = Math.PI * (3.0D - Math.sqrt(5.0D));
-        for (int i = 0; i < points; i++) {
-            double distance = radius * Math.sqrt((i + 0.5D) / points);
-            double angle = i * goldenAngle;
-            double worldX = center.x + Math.cos(angle) * distance;
-            double worldZ = center.z + Math.sin(angle) * distance;
-            double groundY = groundSurface(level, worldX, center.y + 3.0D, worldZ,
-                    Math.max(10, (int) Math.ceil(radius)));
-            Vec3 blast = new Vec3(worldX, groundY + 0.08D, worldZ);
-            smallExplosionFlash(level, blast, 1, 0.12D);
-        }
+    private static void impactExplosionField(ServerLevel level, LivingEntity owner, Vec3 center, double radius, boolean cluster) {
+        ExplosionVfxPayload.send(level, ExplosionVfxPayload.IMPACT, variant(cluster), center, Vec3.ZERO, radius);
         playExplosionSound(level, center, radius);
-    }
-
-    private static double groundSurface(ServerLevel level, double x, double startY, double z, int scanDown) {
-        int top = Math.min(level.getMaxBuildHeight() - 1, (int) Math.floor(startY));
-        int bottom = Math.max(level.getMinBuildHeight(), top - scanDown);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos((int) Math.floor(x), top, (int) Math.floor(z));
-        for (int y = top; y >= bottom; y--) {
-            pos.setY(y);
-            if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return y + 1.0D;
-        }
-        return startY;
+        breakBlocks(level, owner, center, radius * 0.6D);
     }
 
     private static double heightAboveGround(LivingEntity entity, int max) {
@@ -1023,6 +1276,8 @@ public final class ExplosionQuirk extends Skill {
         SPEED_READY_AT.clear();
         CLUSTER_BURSTS.clear();
         FINAL_BOSS_COOLDOWN.clear();
+        SCHEDULED_EXPLOSIONS.forEach(ScheduledExplosion::release);
         SCHEDULED_EXPLOSIONS.clear();
+        DELAYED.clear();
     }
 }

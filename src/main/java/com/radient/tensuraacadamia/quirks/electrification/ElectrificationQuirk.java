@@ -1,113 +1,142 @@
 package com.radient.tensuraacadamia.quirks.electrification;
 
+import com.radient.tensuraacadamia.config.skills.QuirkSkillsConfig;
+import com.radient.tensuraacadamia.quirks.shared.vfx.LightningVfxPayload;
 import com.radient.tensuraacadamia.regestry.MHAEffects;
-import com.radient.tensuraacadamia.regestry.MHAParticles;
 import com.radient.tensuraacadamia.regestry.MHASounds;
 import com.radient.tensuraacadamia.regestry.skills.QuirkSkills;
+import io.github.manasmods.manascore.config.ConfigRegistry;
 import io.github.manasmods.manascore.network.api.util.Changeable;
 import io.github.manasmods.manascore.skill.api.ManasSkillInstance;
 import io.github.manasmods.manascore.skill.api.SkillAPI;
 import io.github.manasmods.tensura.ability.SkillUtils;
 import io.github.manasmods.tensura.ability.skill.Skill;
-import io.github.manasmods.tensura.damage.TensuraDamageTypes;
 import io.github.manasmods.tensura.damage.TensuraDamageSource;
+import io.github.manasmods.tensura.damage.TensuraDamageTypes;
 import io.github.manasmods.tensura.registry.attribute.TensuraAttributes;
 import io.github.manasmods.tensura.registry.effect.TensuraMobEffects;
 import io.github.manasmods.tensura.storage.TensuraStorages;
 import io.github.manasmods.tensura.util.EnergyHelper;
-import net.minecraft.core.BlockPos;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class ElectrificationQuirk extends Skill {
-    private static final int DISCHARGE_TICKS = 40;
-    private static final int TARGETED_BURST_TICKS = 12;
-    private static final int WATTAGE_TICKS = 1200;
-    private static final int CHARGE_LIFETIME_TICKS = 600;
-    private static final float DISCHARGE_CAP = 40.0F;
-    private static final float MASTERED_DISCHARGE_CAP = 60.0F;
-    private static final float TARGETED_CAP = 30.0F;
-    private static final float MASTERED_TARGETED_CAP = 40.0F;
-    private static final ResourceKey<DamageType> DISCHARGE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath("tracadamia", "electric_discharge"));
-    private static final ResourceKey<DamageType> TARGETED_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath("tracadamia", "electric_targeted"));
-    private static final Map<UUID, Burst> BURSTS = new HashMap<>();
-    private static final Map<UUID, ElectricCharge> CHARGES = new HashMap<>();
+    private static final QuirkSkillsConfig.Electrification CONFIG =
+            ConfigRegistry.getConfig(QuirkSkillsConfig.class).Electrification;
 
-    private static final class ElectricCharge {
+    private static final int SHOCK = 0;
+    private static final int POINTER = 1;
+    private static final int POINTER_FLIGHT_TICKS = 100;
+    private static final int CHAIN_STEP_TICKS = 3;
+    private static final int VISUAL_INTERVAL = 4;
+    private static final int AURA_SLOT = 0, DISCHARGE_SLOT = 1;
+    private static final int PALETTE = LightningVfxPayload.YELLOW;
+
+    private static final ResourceKey<DamageType> DISCHARGE_DAMAGE = damageType("electric_discharge");
+    private static final ResourceKey<DamageType> TARGETED_DAMAGE = damageType("electric_targeted");
+    private static final ResourceKey<DamageType> SHORT_CIRCUIT_DAMAGE = damageType("electric_short_circuit");
+
+    private static final Map<UUID, List<Pointer>> POINTERS = new HashMap<>();
+    private static final Map<UUID, Discharge> DISCHARGES = new HashMap<>();
+    private static final Map<UUID, Chain> CHAINS = new HashMap<>();
+
+    private static final class Pointer {
         final LivingEntity owner;
-        Snowball projectile;
-        Vec3 anchor;
-        Entity attached;
-        Vec3 attachmentOffset;
+        final int key = LightningVfxPayload.oneShot();
+        @Nullable Snowball projectile;
+        @Nullable Vec3 anchor;
+        @Nullable Entity attached;
+        Vec3 offset = Vec3.ZERO;
         int flightTicks;
         int stuckTicks;
 
-        ElectricCharge(LivingEntity owner, Snowball projectile) {
+        Pointer(LivingEntity owner, Snowball projectile) {
             this.owner = owner;
             this.projectile = projectile;
         }
 
         Vec3 position() {
-            return attached != null && attached.isAlive()
-                    ? attached.position().add(attachmentOffset) : anchor;
+            if (projectile != null) return projectile.position();
+            if (attached != null && attached.isAlive()) return attached.position().add(offset);
+            return anchor == null ? owner.position() : anchor;
+        }
+
+        void discard(ServerLevel level) {
+            if (projectile != null) projectile.discard();
+            LightningVfxPayload.clear(level, key, position());
         }
     }
 
-    private static final class Burst {
+    private static final class Discharge {
         final LivingEntity owner;
-        final Vec3 origin;
-        final Vec3 target;
-        final Vec3 forward;
-        final Vec3 side;
-        final boolean targeted;
         final boolean mastered;
-        Vec3 previousPosition;
         int ticks;
 
-        Burst(LivingEntity owner, Vec3 target, boolean targeted, boolean mastered) {
+        Discharge(LivingEntity owner, boolean mastered) {
             this.owner = owner;
-            this.origin = owner.position().add(0, owner.getBbHeight() * 0.5, 0);
-            this.target = target;
-            this.forward = targeted ? target.subtract(this.origin) : Vec3.ZERO;
-            this.side = targeted ? new Vec3(-forward.z, 0, forward.x).normalize() : Vec3.ZERO;
-            this.targeted = targeted;
             this.mastered = mastered;
-            this.previousPosition = this.origin;
+        }
+    }
+
+    private static final class Chain {
+        final LivingEntity owner;
+        final boolean mastered;
+        final List<Pointer> stops;
+        Vec3 last;
+        int index;
+        int ticks;
+
+        Chain(LivingEntity owner, boolean mastered, List<Pointer> stops) {
+            this.owner = owner;
+            this.mastered = mastered;
+            this.stops = stops;
+            this.last = chest(owner);
         }
     }
 
     public ElectrificationQuirk() {
         super(SkillType.UNIQUE);
+    }
+
+    private static ResourceKey<DamageType> damageType(String name) {
+        return ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("tracadamia", name));
     }
 
     @Override
@@ -126,14 +155,6 @@ public final class ElectrificationQuirk extends Skill {
     }
 
     @Override
-    public void onTick(ManasSkillInstance instance, LivingEntity entity) {
-        if (instance.isToggled() && entity.tickCount % 8 == 0 && entity.level() instanceof ServerLevel level) {
-            level.sendParticles(MHAParticles.ELECTRIC_ARC.get(), entity.getX(),
-                    entity.getY() + 0.15, entity.getZ(), 1, 0.3, 0.1, 0.3, 0);
-        }
-    }
-
-    @Override
     public int getModes(ManasSkillInstance instance) {
         return 2;
     }
@@ -146,30 +167,39 @@ public final class ElectrificationQuirk extends Skill {
     @Override
     public String getModeId(ManasSkillInstance instance, int mode) {
         return switch (mode) {
-            case 0 -> "electrification.discharge";
-            case 1 -> "electrification.targeted_burst";
+            case SHOCK -> "electrification.indiscriminate_shock";
+            case POINTER -> "electrification.pointer";
             default -> super.getModeId(instance, mode);
         };
     }
 
     @Override
-    public boolean onBeingDamaged(ManasSkillInstance instance, LivingEntity owner, DamageSource source, float amount) {
-        if (!owner.level().isClientSide && instance.isToggled()
-                && source.getDirectEntity() instanceof LivingEntity attacker && attacker != owner) {
-            MobEffectInstance old = attacker.getEffect(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS));
-            int amplifier = old == null ? 0 : Math.min(4, old.getAmplifier() + 1);
-            attacker.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS), 40, amplifier));
-            spark((ServerLevel) owner.level(), attacker.position().add(0, attacker.getBbHeight() * 0.5, 0), 12);
-            electricSound(owner, 0.45F, 1.25F);
+    public void onTick(ManasSkillInstance instance, LivingEntity entity) {
+        if (instance.isToggled() && entity.tickCount % 10 == 0 && entity.level() instanceof ServerLevel level) {
+            double scale = entity.hasEffect(MHAEffects.ELECTRIC_BOOST) ? 1.6 : 1.0;
+            LightningVfxPayload.send(level, LightningVfxPayload.stable(entity, AURA_SLOT), entity,
+                    LightningVfxPayload.AURA, PALETTE, chest(entity), Vec3.ZERO, scale, 14);
         }
+    }
+
+    @Override
+    public boolean onBeingDamaged(ManasSkillInstance instance, LivingEntity owner, DamageSource source, float amount) {
+        if (!(owner.level() instanceof ServerLevel level) || !instance.isToggled()
+                || !(source.getDirectEntity() instanceof LivingEntity attacker) || attacker == owner) {
+            return true;
+        }
+        MobEffectInstance old = attacker.getEffect(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS));
+        int amplifier = old == null ? 0 : Math.min(4, old.getAmplifier() + 1);
+        attacker.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS), 40, amplifier));
+        LightningVfxPayload.bolt(level, PALETTE, chest(owner), chest(attacker), 0.8, 6);
+        electricSound(level, owner.position(), 0.45F, 1.25F);
         return true;
     }
 
     @Override
     public boolean onDamageEntity(ManasSkillInstance instance, LivingEntity owner, LivingEntity target,
                                   DamageSource source, Changeable<Float> amount) {
-        if (owner.hasEffect(MHAEffects.ELECTRIC_BOOST)
-                && !source.is(DISCHARGE_DAMAGE) && !source.is(TARGETED_DAMAGE)) {
+        if (owner.hasEffect(MHAEffects.ELECTRIC_BOOST) && !isElectrification(source)) {
             amount.set(amount.get() * 1.5F);
         }
         return true;
@@ -177,42 +207,55 @@ public final class ElectrificationQuirk extends Skill {
 
     @Override
     public void onPressed(ManasSkillInstance instance, LivingEntity entity, int keyNumber, int mode) {
-        if (entity.level().isClientSide || mode < 0 || mode > 1) return;
+        if (!(entity.level() instanceof ServerLevel level) || mode < 0 || mode > 1) return;
         if (entity.hasEffect(TensuraMobEffects.getReference(TensuraMobEffects.ANTI_SKILL))) return;
+        boolean mastered = instance.isMastered(entity);
         UUID id = entity.getUUID();
-        ElectricCharge charge = CHARGES.get(id);
-        if (mode == 1 && charge != null && charge.owner == entity
-                && (charge.projectile != null && charge.projectile.isAlive() || charge.anchor != null)) {
-            if (!payAura(entity) || !addWattage(entity, instance.isMastered(entity))) return;
-            CHARGES.remove(id);
-            Vec3 destination = charge.projectile != null ? charge.projectile.position() : charge.position();
-            if (charge.projectile != null) charge.projectile.discard();
-            BURSTS.put(id, new Burst(entity, destination, true, instance.isMastered(entity)));
-            if (entity.level() instanceof ServerLevel level) electricBurst(level, destination, 18);
+        if (mode == SHOCK) {
+            if (DISCHARGES.containsKey(id) || !payAura(entity)) return;
+            if (!chargeWattage(level, entity, instance)) return;
+            DISCHARGES.put(id, new Discharge(entity, mastered));
+            LightningVfxPayload.send(level, LightningVfxPayload.stable(entity, DISCHARGE_SLOT), entity,
+                    LightningVfxPayload.DISCHARGE, PALETTE, chest(entity), Vec3.ZERO,
+                    dischargeRadius(mastered), CONFIG.dischargeTicks);
+            electricSound(level, entity.position(), 1.0F, 0.95F);
         } else {
-            if (!payAura(entity) || (mode == 0 && !addWattage(entity, instance.isMastered(entity)))) return;
-            if (mode == 0) {
-                BURSTS.put(id, new Burst(entity, entity.position(), false, instance.isMastered(entity)));
+            List<Pointer> pointers = POINTERS.computeIfAbsent(id, key -> new ArrayList<>());
+            int max = mastered ? CONFIG.maxPointersMastered : CONFIG.maxPointers;
+            if (entity.isShiftKeyDown() || pointers.size() >= max) {
+                if (pointers.isEmpty()) {
+                    message(entity, Component.translatable("tracadamia.skill.electrification.no_pointers"));
+                    return;
+                }
+                if (CHAINS.containsKey(id) || !payAura(entity)) return;
+                if (!chargeWattage(level, entity, instance)) return;
+                CHAINS.put(id, new Chain(entity, mastered, new ArrayList<>(pointers)));
+                pointers.clear();
+                electricSound(level, entity.position(), 1.0F, 1.15F);
             } else {
-                Snowball launched = new Snowball(entity.level(), entity);
+                if (!payAura(entity)) return;
+                Snowball launched = new Snowball(level, entity);
                 launched.setInvisible(true);
                 launched.setPos(entity.getX(), entity.getEyeY() - 0.2, entity.getZ());
                 launched.shootFromRotation(entity, entity.getXRot(), entity.getYRot(), 0, 1.7F, 0);
-                entity.level().addFreshEntity(launched);
-                CHARGES.put(id, new ElectricCharge(entity, launched));
-                if (entity.level() instanceof ServerLevel level) electricBurst(level, launched.position(), 8);
+                level.addFreshEntity(launched);
+                Pointer pointer = new Pointer(entity, launched);
+                pointers.add(pointer);
+                LightningVfxPayload.send(level, pointer.key, launched, LightningVfxPayload.POINTER, PALETTE,
+                        launched.position(), Vec3.ZERO, 1.0, POINTER_FLIGHT_TICKS + 5);
+                electricSound(level, entity.position(), 0.5F, 1.6F);
+                message(entity, Component.translatable("tracadamia.skill.electrification.pointers", pointers.size(), max));
             }
         }
-        electricSound(entity, 0.8F, mode == 0 ? 0.95F : 1.15F);
         instance.addMasteryPoint(entity);
     }
 
     private static boolean payAura(LivingEntity entity) {
-        double cost = Math.max(1.0, Math.ceil(EnergyHelper.getBaseMaxAura(entity) * 0.03));
+        double cost = Math.max(1.0, Math.ceil(EnergyHelper.getBaseMaxAura(entity) * CONFIG.auraCostPercent));
         var existence = TensuraStorages.getExistenceFrom(entity);
         double available = existence.getAura();
         if (available < cost) {
-            if (entity instanceof Player player) player.displayClientMessage(Component.literal("Not enough aura."), true);
+            message(entity, Component.translatable("tracadamia.skill.electrification.no_aura"));
             return false;
         }
         existence.setAura(available - cost);
@@ -220,17 +263,44 @@ public final class ElectrificationQuirk extends Skill {
         return true;
     }
 
-    private static boolean addWattage(LivingEntity entity, boolean mastered) {
+    private static boolean chargeWattage(ServerLevel level, LivingEntity entity, ManasSkillInstance instance) {
+        boolean mastered = instance.isMastered(entity);
         MobEffectInstance current = entity.getEffect(MHAEffects.WATTAGE);
         int stacks = current == null ? 1 : current.getAmplifier() + 2;
-        if (stacks > (mastered ? 15 : 10)) {
-            entity.removeEffect(MHAEffects.WATTAGE);
-            entity.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.ANTI_SKILL), 2400, 0));
-            entity.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS), 1200, 0));
+        if (stacks > (mastered ? CONFIG.wattageLimitMastered : CONFIG.wattageLimit)) {
+            shortCircuit(level, entity, instance);
             return false;
         }
-        entity.addEffect(new MobEffectInstance(MHAEffects.WATTAGE, WATTAGE_TICKS, stacks - 1));
+        entity.addEffect(new MobEffectInstance(MHAEffects.WATTAGE, CONFIG.wattageSeconds * 20, stacks - 1));
         return true;
+    }
+
+    private static void shortCircuit(ServerLevel level, LivingEntity owner, ManasSkillInstance instance) {
+        boolean mastered = instance.isMastered(owner);
+        owner.removeEffect(MHAEffects.WATTAGE);
+        clearAll(level, owner.getUUID());
+        double radius = mastered ? CONFIG.shortCircuitRadiusMastered : CONFIG.shortCircuitRadius;
+        float damage = (float) (damageCap(true, mastered) * CONFIG.shortCircuitMultiplier * lightningBoost(owner));
+        Vec3 center = chest(owner);
+        LightningVfxPayload.send(level, LightningVfxPayload.oneShot(), null, LightningVfxPayload.OVERLOAD, PALETTE,
+                center, Vec3.ZERO, radius, 24);
+        AABB area = new AABB(center, center).inflate(radius);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                target -> target != owner && target.isAlive() && target.distanceToSqr(owner) <= radius * radius)) {
+            shock(level, owner, target, SHORT_CIRCUIT_DAMAGE, damage, false);
+            target.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS), 60, 1));
+        }
+        int daze = (mastered ? CONFIG.dazeSecondsMastered : CONFIG.dazeSeconds) * 20;
+        owner.addEffect(new MobEffectInstance(MobEffects.CONFUSION, daze, 0));
+        owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, daze, 2));
+        owner.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, daze, 1));
+        owner.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.ANTI_SKILL), daze, 0));
+        level.playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER,
+                SoundSource.PLAYERS, 1.2F, 1.4F);
+        electricSound(level, owner.position(), 1.6F, 0.7F);
+        message(owner, Component.translatable("tracadamia.skill.electrification.short_circuit")
+                .withStyle(ChatFormatting.YELLOW));
+        instance.addMasteryPoint(owner);
     }
 
     @SubscribeEvent
@@ -245,7 +315,10 @@ public final class ElectrificationQuirk extends Skill {
                 && !source.is(TensuraDamageTypes.THUNDER_BREATH)) return;
         event.setCanceled(true);
         victim.addEffect(new MobEffectInstance(MHAEffects.ELECTRIC_BOOST, 200, 0));
-        if (victim.level() instanceof ServerLevel level) spark(level, victim.position().add(0, 1, 0), 18);
+        if (victim.level() instanceof ServerLevel level) {
+            LightningVfxPayload.send(level, LightningVfxPayload.stable(victim, AURA_SLOT), victim,
+                    LightningVfxPayload.AURA, PALETTE, chest(victim), Vec3.ZERO, 2.0, 20);
+        }
     }
 
     @SubscribeEvent
@@ -257,136 +330,185 @@ public final class ElectrificationQuirk extends Skill {
         ManasSkillInstance skill = attacker == null ? null : SkillAPI.getSkillsFrom(attacker)
                 .getSkill(QuirkSkills.ELECTRIFICATION.get().getRegistryName()).orElse(null);
         boolean mastered = skill != null && skill.isMastered(attacker);
-        float baseCap = damageCap(discharge, mastered);
         // cap our damage without removing tensuras lightning boost
-        float lightningBoost = attacker == null ? 1.0F
-                : Math.max(1.0F, (float) attacker.getAttributeValue(TensuraAttributes.LIGHTNING_BOOST));
-        float cap = baseCap * lightningBoost;
+        float cap = (float) (damageCap(discharge, mastered) * lightningBoost(attacker));
         if (event.getNewDamage() > cap) event.setNewDamage(cap);
-    }
-
-    private static float damageCap(boolean discharge, boolean mastered) {
-        return discharge ? (mastered ? MASTERED_DISCHARGE_CAP : DISCHARGE_CAP)
-                : (mastered ? MASTERED_TARGETED_CAP : TARGETED_CAP);
     }
 
     @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
-        if (!(event.getProjectile() instanceof Snowball snowball) || snowball.level().isClientSide) return;
-        for (ElectricCharge charge : CHARGES.values()) {
-            if (charge.projectile != snowball) continue;
-            HitResult hit = event.getRayTraceResult();
-            charge.anchor = hit.getLocation();
-            if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() != charge.owner) {
-                charge.attached = entityHit.getEntity();
-                charge.attachmentOffset = charge.anchor.subtract(charge.attached.position());
+        if (!(event.getProjectile() instanceof Snowball snowball) || !(snowball.level() instanceof ServerLevel level)) return;
+        for (List<Pointer> pointers : POINTERS.values()) {
+            for (Pointer pointer : pointers) {
+                if (pointer.projectile != snowball) continue;
+                HitResult hit = event.getRayTraceResult();
+                pointer.anchor = hit.getLocation();
+                if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() != pointer.owner) {
+                    pointer.attached = entityHit.getEntity();
+                    pointer.offset = pointer.anchor.subtract(pointer.attached.position());
+                }
+                stick(level, pointer);
+                event.setCanceled(true);
+                electricSound(level, pointer.anchor, 0.5F, 1.3F);
+                return;
             }
-            charge.projectile = null;
-            charge.stuckTicks = 0;
-            snowball.discard();
-            event.setCanceled(true);
-            if (snowball.level() instanceof ServerLevel level) {
-                electricBurst(level, charge.anchor, 14);
-                electricSoundAt(level, charge.anchor, 0.5F, 1.3F);
-            }
-            return;
+        }
+    }
+
+    private static void stick(ServerLevel level, Pointer pointer) {
+        if (pointer.projectile != null) {
+            if (pointer.anchor == null) pointer.anchor = pointer.projectile.position();
+            pointer.projectile.discard();
+            pointer.projectile = null;
+        }
+        pointer.stuckTicks = 0;
+        int lifetime = CONFIG.pointerSeconds * 20;
+        if (pointer.attached != null) {
+            LightningVfxPayload.send(level, pointer.key, pointer.attached, LightningVfxPayload.POINTER, PALETTE,
+                    pointer.position(), pointer.offset, 1.0, lifetime);
+        } else {
+            LightningVfxPayload.send(level, pointer.key, null, LightningVfxPayload.POINTER, PALETTE,
+                    pointer.anchor, Vec3.ZERO, 1.0, lifetime);
         }
     }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        Iterator<Map.Entry<UUID, ElectricCharge>> chargeIterator = CHARGES.entrySet().iterator();
-        while (chargeIterator.hasNext()) {
-            ElectricCharge charge = chargeIterator.next().getValue();
-            if (!charge.owner.isAlive() || !(charge.owner.level() instanceof ServerLevel level)) {
-                if (charge.projectile != null) charge.projectile.discard();
-                chargeIterator.remove();
-                continue;
-            }
-            if (charge.projectile != null) {
-                if (!charge.projectile.isAlive()) {
-                    chargeIterator.remove();
+        tickPointers();
+        tickDischarges();
+        tickChains();
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        POINTERS.clear();
+        DISCHARGES.clear();
+        CHAINS.clear();
+    }
+
+    private static void tickPointers() {
+        Iterator<List<Pointer>> lists = POINTERS.values().iterator();
+        while (lists.hasNext()) {
+            List<Pointer> pointers = lists.next();
+            Iterator<Pointer> iterator = pointers.iterator();
+            while (iterator.hasNext()) {
+                Pointer pointer = iterator.next();
+                if (!(pointer.owner.level() instanceof ServerLevel level) || !pointer.owner.isAlive()) {
+                    if (pointer.projectile != null) pointer.projectile.discard();
+                    iterator.remove();
                     continue;
                 }
-                if (++charge.flightTicks > 100) {
-                    charge.anchor = charge.projectile.position();
-                    charge.projectile.discard();
-                    charge.projectile = null;
-                } else {
-                    Vec3 point = charge.projectile.position();
-                    spark(level, point, 3);
-                    if (charge.flightTicks % 2 == 0) {
-                        level.sendParticles(MHAParticles.ELECTRIC_ARC.get(), point.x, point.y, point.z,
-                                1, 0.12, 0.12, 0.12, 0);
+                if (pointer.projectile != null) {
+                    if (!pointer.projectile.isAlive()) {
+                        iterator.remove();
+                        continue;
                     }
-                }
-            }
-            if (charge.projectile == null) {
-                if (++charge.stuckTicks > CHARGE_LIFETIME_TICKS) {
-                    chargeIterator.remove();
+                    if (++pointer.flightTicks > POINTER_FLIGHT_TICKS) stick(level, pointer);
                     continue;
                 }
-                Vec3 point = charge.position();
-                if (charge.stuckTicks % 3 == 0) {
-                    level.sendParticles(MHAParticles.ELECTRIC_ARC.get(), point.x, point.y, point.z,
-                            2, 0.18, 0.18, 0.18, 0);
-                    spark(level, point, 4);
-                }
-                if (charge.stuckTicks % 20 == 0) {
-                    level.sendParticles(MHAParticles.ELECTRIC_FIELD.get(), point.x, point.y, point.z,
-                            1, 0.0, 0.0, 0.0, 0);
+                boolean lostHost = pointer.attached != null && !pointer.attached.isAlive();
+                if (++pointer.stuckTicks > CONFIG.pointerSeconds * 20 || lostHost) {
+                    pointer.discard(level);
+                    iterator.remove();
                 }
             }
+            if (pointers.isEmpty()) lists.remove();
         }
-        Iterator<Map.Entry<UUID, Burst>> iterator = BURSTS.entrySet().iterator();
+    }
+
+    private static void tickDischarges() {
+        Iterator<Discharge> iterator = DISCHARGES.values().iterator();
         while (iterator.hasNext()) {
-            Burst burst = iterator.next().getValue();
-            int duration = burst.targeted ? TARGETED_BURST_TICKS : DISCHARGE_TICKS;
-            if (!burst.owner.isAlive() || burst.owner.hasEffect(TensuraMobEffects.getReference(TensuraMobEffects.ANTI_SKILL))
-                    || burst.ticks >= duration) {
+            Discharge discharge = iterator.next();
+            LivingEntity owner = discharge.owner;
+            if (!owner.isAlive() || !(owner.level() instanceof ServerLevel level) || discharge.ticks >= CONFIG.dischargeTicks
+                    || owner.hasEffect(TensuraMobEffects.getReference(TensuraMobEffects.ANTI_SKILL))) {
+                if (owner.level() instanceof ServerLevel level) {
+                    LightningVfxPayload.clear(level, LightningVfxPayload.stable(owner, DISCHARGE_SLOT), owner.position());
+                }
                 iterator.remove();
                 continue;
             }
-            burst.ticks++;
-            if (!(burst.owner.level() instanceof ServerLevel level)) continue;
-            Vec3 center;
-            double radius;
-            double damage;
-            Vec3 previousPosition = burst.previousPosition;
-            double aura = TensuraStorages.getExistenceFrom(burst.owner).getAura();
-            if (burst.targeted) {
-                double travel = burst.ticks / (double) TARGETED_BURST_TICKS;
-                center = burst.ticks == TARGETED_BURST_TICKS ? burst.target
-                        : burst.origin.add(burst.forward.scale(travel)).add(burst.side.scale(Math.sin(burst.ticks * 2.1) * 0.4));
-                radius = 0.7;
-                damage = Math.max(0, Math.min(damageCap(false, burst.mastered), aura / 375.0));
-                trail(level, burst.previousPosition, center);
-                burst.previousPosition = center;
-                if (burst.ticks == TARGETED_BURST_TICKS) {
-                    electricBurst(level, center, 6);
-                    electricSoundAt(level, center, 0.35F, 1.4F);
-                }
-            } else {
-                center = burst.owner.position().add(0, burst.owner.getBbHeight() * 0.5, 0);
-                radius = burst.mastered ? 10.0 : 7.5;
-                damage = Math.max(0, Math.min(damageCap(true, burst.mastered), aura / 2500.0));
-                dischargeVisuals(level, center, radius, burst.ticks);
-            }
+            discharge.ticks++;
+            double radius = dischargeRadius(discharge.mastered);
+            double aura = TensuraStorages.getExistenceFrom(owner).getAura();
+            float damage = (float) Math.max(0, Math.min(damageCap(true, discharge.mastered), aura / CONFIG.dischargeAuraDivisor));
             if (damage <= 0) continue;
-            AABB area = burst.targeted ? new AABB(previousPosition, center).inflate(radius)
-                    : new AABB(center.x - radius, burst.owner.getY() - 3, center.z - radius,
-                    center.x + radius, burst.owner.getY() + burst.owner.getBbHeight() + 3, center.z + radius);
-            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
-                    area, target -> target != burst.owner && target.isAlive())) {
-                target.invulnerableTime = 0;
-                ResourceKey<DamageType> type = burst.targeted ? TARGETED_DAMAGE : DISCHARGE_DAMAGE;
-                DamageSource source = level.damageSources().source(type, burst.owner);
-                if (burst.targeted) ((TensuraDamageSource) source).tensura$setResistanceBypassLevel(2.0F);
-                if (target.hurt(source, (float) damage)) {
-                    disruptSkills(target);
-                }
+            boolean visual = discharge.ticks % VISUAL_INTERVAL == 1;
+            Vec3 center = chest(owner);
+            AABB area = new AABB(center.x - radius, owner.getY() - 3, center.z - radius,
+                    center.x + radius, owner.getY() + owner.getBbHeight() + 3, center.z + radius);
+            List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
+                    target -> target != owner && target.isAlive());
+            Set<LivingEntity> hit = new HashSet<>(targets);
+            int bolts = 0;
+            for (LivingEntity target : targets) {
+                shock(level, owner, target, DISCHARGE_DAMAGE, damage, false);
+                if (visual && bolts++ < 6) LightningVfxPayload.bolt(level, PALETTE, center, chest(target), 1.0, 5);
+                conduct(level, owner, target, DISCHARGE_DAMAGE, damage, discharge.mastered, visual, hit);
             }
         }
+    }
+
+    private static void tickChains() {
+        Iterator<Chain> iterator = CHAINS.values().iterator();
+        while (iterator.hasNext()) {
+            Chain chain = iterator.next();
+            LivingEntity owner = chain.owner;
+            if (!owner.isAlive() || !(owner.level() instanceof ServerLevel level)) {
+                iterator.remove();
+                continue;
+            }
+            if (chain.index >= chain.stops.size()) {
+                iterator.remove();
+                continue;
+            }
+            if (chain.ticks++ % CHAIN_STEP_TICKS != 0) continue;
+            Pointer stop = chain.stops.get(chain.index++);
+            Vec3 point = stop.position();
+            Vec3 from = chain.index == 1 ? chest(owner) : chain.last;
+            float damage = (float) Math.max(1, Math.min(damageCap(false, chain.mastered),
+                    TensuraStorages.getExistenceFrom(owner).getAura() / CONFIG.pointerAuraDivisor));
+            LightningVfxPayload.bolt(level, PALETTE, from, point, 1.4, 7);
+            stop.discard(level);
+            Set<LivingEntity> hit = new HashSet<>();
+            if (stop.attached instanceof LivingEntity carrier && carrier.isAlive() && carrier != owner) hit.add(carrier);
+            AABB swept = new AABB(from, point).inflate(1.5);
+            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, swept,
+                    target -> target != owner && target.isAlive())) {
+                if (distanceToSegment(chest(target), from, point) <= 1.0 + target.getBbWidth() * 0.5) hit.add(target);
+            }
+            for (LivingEntity target : new ArrayList<>(hit)) {
+                shock(level, owner, target, TARGETED_DAMAGE, damage, true);
+                target.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS),
+                        CONFIG.pointerParalysisTicks, 0));
+                conduct(level, owner, target, TARGETED_DAMAGE, damage, chain.mastered, true, hit);
+            }
+            electricSound(level, point, 0.7F, 1.4F);
+            chain.last = point;
+        }
+    }
+
+    private static void conduct(ServerLevel level, LivingEntity owner, LivingEntity origin, ResourceKey<DamageType> type,
+                                float damage, boolean mastered, boolean visual, Set<LivingEntity> hit) {
+        if (!origin.isInWaterOrRain()) return;
+        double range = mastered ? CONFIG.conductionRangeMastered : CONFIG.conductionRange;
+        List<LivingEntity> wet = level.getEntitiesOfClass(LivingEntity.class, origin.getBoundingBox().inflate(range),
+                target -> target != owner && target.isAlive() && !hit.contains(target) && target.isInWaterOrRain());
+        wet.sort(Comparator.comparingDouble(origin::distanceToSqr));
+        for (LivingEntity target : wet.subList(0, Math.min(4, wet.size()))) {
+            hit.add(target);
+            shock(level, owner, target, type, (float) (damage * CONFIG.conductionDamage), false);
+            if (visual) LightningVfxPayload.bolt(level, PALETTE, chest(origin), chest(target), 0.7, 5);
+        }
+    }
+
+    private static void shock(ServerLevel level, LivingEntity owner, LivingEntity target, ResourceKey<DamageType> type,
+                              float damage, boolean bypass) {
+        target.invulnerableTime = 0;
+        DamageSource source = level.damageSources().source(type, owner);
+        if (bypass) ((TensuraDamageSource) source).tensura$setResistanceBypassLevel(2.0F);
+        if (target.hurt(source, damage)) disruptSkills(target);
     }
 
     private static void disruptSkills(LivingEntity target) {
@@ -402,79 +524,52 @@ public final class ElectrificationQuirk extends Skill {
         }
     }
 
-    private static void spark(ServerLevel level, Vec3 pos, int count) {
-        level.sendParticles(MHAParticles.ELECTRIC_ARC.get(), pos.x, pos.y, pos.z,
-                Math.max(1, (count + 3) / 4), 0.8, 0.8, 0.8, 0.12);
-    }
-
-    private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
-        Vec3 direction = to.subtract(from);
-        level.sendParticles(MHAParticles.ELECTRIC_LINK.get(), from.x, from.y, from.z, 0,
-                direction.x, direction.y, direction.z, 1);
-        int points = Math.min(6, Math.max(1, (int) Math.ceil(from.distanceTo(to) / 2)));
-        for (int i = 1; i <= points; i++) {
-            Vec3 point = from.lerp(to, i / (double) points);
-            level.sendParticles(MHAParticles.ELECTRIC_TRAIL.get(), point.x, point.y, point.z,
-                    1, 0, 0, 0, 0);
+    private static void clearAll(ServerLevel level, UUID id) {
+        List<Pointer> pointers = POINTERS.remove(id);
+        if (pointers != null) pointers.forEach(pointer -> pointer.discard(level));
+        Discharge discharge = DISCHARGES.remove(id);
+        if (discharge != null) {
+            LightningVfxPayload.clear(level, LightningVfxPayload.stable(discharge.owner, DISCHARGE_SLOT),
+                    discharge.owner.position());
         }
+        Chain chain = CHAINS.remove(id);
+        if (chain != null) chain.stops.forEach(pointer -> pointer.discard(level));
     }
 
-    private static void dischargeVisuals(ServerLevel level, Vec3 center, double radius, int tick) {
-        if (tick % 5 != 1) return;
-        level.sendParticles(MHAParticles.ELECTRIC_SHELL.get(),center.x,center.y,center.z,0,radius,0,0,1);
-        int steps = (int) Math.ceil(radius * 2.0 / 2.5);
-        int phase = tick / 5;
-        BlockPos.MutableBlockPos groundPos = new BlockPos.MutableBlockPos();
-        for (int x = 0; x <= steps; x++) {
-            for (int z = 0; z <= steps; z++) {
-                if ((x + z + phase) % 2 != 0) continue;
-                double px = center.x - radius + 2.0 * radius * x / steps;
-                double pz = center.z - radius + 2.0 * radius * z / steps;
-                level.sendParticles(MHAParticles.ELECTRIC_ARC.get(), px, groundY(level, groundPos, px, pz, center.y), pz,
-                        1, 0, 0, 0, 0);
-            }
-        }
-        for (int ring = 1; ring <= 3; ring++) {
-            double fraction = ring / 3.0;
-            for (int point = 0; point < 8; point++) {
-                double angle = 2.0 * Math.PI * point / 8.0 + phase * 0.13;
-                double cosine = Math.cos(angle);
-                double sine = Math.sin(angle);
-                double scale = radius * fraction / Math.max(Math.abs(cosine), Math.abs(sine));
-                double px = center.x + cosine * scale;
-                double pz = center.z + sine * scale;
-                double py = groundY(level, groundPos, px, pz, center.y)
-                        + radius * 0.7 * Math.sqrt(1.0 - fraction * fraction);
-                level.sendParticles(MHAParticles.ELECTRIC_FIELD.get(), px, py, pz,
-                        1, 0, 0, 0, 0);
-            }
-        }
+    private static boolean isElectrification(DamageSource source) {
+        return source.is(DISCHARGE_DAMAGE) || source.is(TARGETED_DAMAGE) || source.is(SHORT_CIRCUIT_DAMAGE);
     }
 
-    private static double groundY(ServerLevel level, BlockPos.MutableBlockPos pos, double x, double z, double centerY) {
-        int blockX = (int) Math.floor(x);
-        int blockZ = (int) Math.floor(z);
-        int top = (int) Math.floor(centerY);
-        for (int y = top; y >= top - 3; y--) {
-            if (level.getBlockState(pos.set(blockX, y, blockZ)).blocksMotion()) return y + 1.05;
-        }
-        return top - 2.95;
+    private static double dischargeRadius(boolean mastered) {
+        return mastered ? CONFIG.dischargeRadiusMastered : CONFIG.dischargeRadius;
     }
 
-    private static void electricBurst(ServerLevel level, Vec3 point, int sparks) {
-        spark(level, point, sparks);
-        level.sendParticles(MHAParticles.ELECTRIC_FIELD.get(), point.x, point.y, point.z,
-                2, 0.3, 0.3, 0.3, 0);
-        level.sendParticles(MHAParticles.ELECTRIC_ARC.get(), point.x, point.y, point.z,
-                5, 0.6, 0.6, 0.6, 0);
+    private static double damageCap(boolean discharge, boolean mastered) {
+        return discharge ? (mastered ? CONFIG.dischargeCapMastered : CONFIG.dischargeCap)
+                : (mastered ? CONFIG.pointerCapMastered : CONFIG.pointerCap);
     }
 
-    private static void electricSound(LivingEntity entity, float volume, float pitch) {
-        entity.level().playSound(null, entity.blockPosition(), MHASounds.ELECTRIFICATION.get(),
-                SoundSource.PLAYERS, volume * 0.5F, pitch);
+    private static double lightningBoost(@Nullable LivingEntity entity) {
+        return entity == null ? 1.0 : Math.max(1.0, entity.getAttributeValue(TensuraAttributes.LIGHTNING_BOOST));
     }
 
-    private static void electricSoundAt(ServerLevel level, Vec3 point, float volume, float pitch) {
+    private static Vec3 chest(Entity entity) {
+        return entity.position().add(0, entity.getBbHeight() * 0.5, 0);
+    }
+
+    private static double distanceToSegment(Vec3 point, Vec3 a, Vec3 b) {
+        Vec3 ab = b.subtract(a);
+        double lengthSqr = ab.lengthSqr();
+        if (lengthSqr < 1e-6) return point.distanceTo(a);
+        double t = Math.clamp(point.subtract(a).dot(ab) / lengthSqr, 0, 1);
+        return point.distanceTo(a.add(ab.scale(t)));
+    }
+
+    private static void message(LivingEntity entity, Component message) {
+        if (entity instanceof Player player) player.displayClientMessage(message, true);
+    }
+
+    private static void electricSound(ServerLevel level, Vec3 point, float volume, float pitch) {
         level.playSound(null, point.x, point.y, point.z, MHASounds.ELECTRIFICATION.get(),
                 SoundSource.PLAYERS, volume * 0.5F, pitch);
     }

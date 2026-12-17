@@ -272,6 +272,8 @@ public final class MultiArms {
         private final long start;
         private final long until;
         private @Nullable Vec3 velocity;
+        private @Nullable Vec3 rangeOrigin;
+        private double maxRange;
 
         private Flung(ManasSkillInstance instance, LivingEntity owner, LivingEntity target, float damage, int mode, boolean ground, long start, long until) {
             this.instance = instance;
@@ -346,6 +348,26 @@ public final class MultiArms {
         flyThrown(target, velocity);
     }
 
+    public static void throwWithinRange(ManasSkillInstance instance, LivingEntity owner, LivingEntity target,
+                                       Vec3 velocity, int mode, int ticks, double maxRange) {
+        Flung flung = startFling(instance, owner, target, 0, mode, true, ticks);
+        flung.velocity = velocity;
+        flung.rangeOrigin = target.position();
+        flung.maxRange = maxRange;
+        flyThrown(target, velocityWithinRange(flung));
+    }
+
+    private static Vec3 velocityWithinRange(Flung flung) {
+        Vec3 velocity = flung.velocity;
+        if (flung.rangeOrigin == null) return velocity;
+        double distance = flung.target.position().subtract(flung.rangeOrigin).horizontalDistance();
+        double remaining = Math.max(0, flung.maxRange - distance);
+        double horizontal = velocity.horizontalDistance();
+        if (horizontal <= remaining) return velocity;
+        double fraction = remaining / horizontal;
+        return new Vec3(velocity.x * fraction, velocity.y, velocity.z * fraction);
+    }
+
     private static Flung startFling(ManasSkillInstance instance, LivingEntity owner, LivingEntity target, float damage, int mode, boolean ground, int ticks) {
         long time = target.level().getGameTime();
         Flung flung = new Flung(instance, owner, target, damage, mode, ground, time, time + ticks);
@@ -377,13 +399,15 @@ public final class MultiArms {
                 if (!isWeightless(target)) {
                     flung.velocity = flung.velocity.subtract(0.0D, THROW_GRAVITY, 0.0D);
                 }
-                flyThrown(target, flung.velocity);
+                flyThrown(target, velocityWithinRange(flung));
             }
             return false;
         }
 
-        target.invulnerableTime = 0;
-        target.hurt(((Skill) flung.instance.getSkill()).createSource(flung.instance, flung.owner, DamageTypes.FLY_INTO_WALL, flung.mode), flung.damage);
+        if (flung.rangeOrigin == null) {
+            target.invulnerableTime = 0;
+            target.hurt(((Skill) flung.instance.getSkill()).createSource(flung.instance, flung.owner, DamageTypes.FLY_INTO_WALL, flung.mode), flung.damage);
+        }
         BlockState state = landed ? target.getBlockStateOn() : getWall(level, target);
         if (!state.isAir()) {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), target.getX(), target.getY(0.5D), target.getZ(), 20, 0.3D, 0.4D, 0.3D, 0.15D);
@@ -542,6 +566,12 @@ public final class MultiArms {
         return isHolding(first, second) || isHolding(second, first);
     }
 
+    public static boolean canHold(LivingEntity holder, LivingEntity target) {
+        var data = target.getPersistentData();
+        return !data.hasUUID(HELD_BY_TAG) || data.getLong(HELD_UNTIL_TAG) < target.level().getGameTime()
+                || data.getUUID(HELD_BY_TAG).equals(holder.getUUID());
+    }
+
     private static boolean isHolding(Entity holder, Entity target) {
         if (target.level().isClientSide) {
             ClientHold hold = CLIENT_HOLDS.get(target.getId());
@@ -612,9 +642,14 @@ public final class MultiArms {
         }
 
         LivingEntity target = getHeldTarget(instance, entity, key);
-        if (target != null) {
+        if (target != null && canHold(entity, target)) {
             target.getPersistentData().remove(HELD_BY_TAG);
             target.getPersistentData().remove(HELD_UNTIL_TAG);
+            Hold hold = HOLDS.get(target.getId());
+            if (hold != null && hold.holder() == entity && hold.ownRules()) {
+                HOLDS.remove(target.getId());
+                syncHold(entity, target, new HoldPayload(target.getId(), -1, Vec3.ZERO, HOLD_BODY));
+            }
         }
 
         tag.remove(key);

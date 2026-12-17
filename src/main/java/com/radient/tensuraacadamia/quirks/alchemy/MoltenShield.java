@@ -31,6 +31,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 
 import java.util.Comparator;
 import java.util.List;
@@ -189,10 +190,12 @@ public final class MoltenShield extends Mob {
         if (!(attacker instanceof LivingEntity living)) return false;
         Entity owner = level() instanceof ServerLevel server && creator != null ? server.getEntity(creator) : null;
         double aura = owner instanceof LivingEntity caster ? EnergyHelper.getMaxAura(caster) : savedAura;
+        if (overpowers(EnergyHelper.getMaxAura(living), aura, threshold)
+                || RangedBarrierEntity.shouldInstaBreak(living, owner)) return true;
+        if (!ModList.get().isLoaded("trnightmare")) return false;
+
         var breaker = SkillAPI.getSkillsFrom(living).getSkill(BreakerSkill.BREAKER).orElse(null);
-        return overpowers(EnergyHelper.getMaxAura(living), aura, threshold)
-                || RangedBarrierEntity.shouldInstaBreak(living, owner)
-                || breaker != null && BreakerHelper.isBoundaryBreakerInSlot(living, breaker);
+        return breaker != null && BreakerHelper.isBoundaryBreakerInSlot(living, breaker);
     }
 
     private boolean shatter() {

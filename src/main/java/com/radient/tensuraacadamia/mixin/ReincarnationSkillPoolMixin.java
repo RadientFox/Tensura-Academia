@@ -21,6 +21,10 @@ public abstract class ReincarnationSkillPoolMixin {
         addIfMissing(expanded, QuirkSkills.IMPURE_BEAM.get());
         addIfMissing(expanded, QuirkSkills.VINES.get());
         addIfMissing(expanded, QuirkSkills.BLAST.get());
+        addIfMissing(expanded, QuirkSkills.BINGING_BALL.get());
+        addIfMissing(expanded, QuirkSkills.BEAST.get());
+        addIfMissing(expanded, QuirkSkills.BIG_FIST.get());
+        addIfMissing(expanded, QuirkSkills.AMPLIVOLT.get());
         addIfMissing(expanded, QuirkSkills.DARK_SHADOW.get());
         addIfMissing(expanded, QuirkSkills.ALCHEMY.get());
         addIfMissing(expanded, QuirkSkills.IQ.get());
